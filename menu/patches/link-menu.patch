@@ -102,15 +102,35 @@ diff --color -ru a/language.c b/language.c
 diff --color -ru a/ldscript b/ldscript
 --- a/ldscript	2026-12-15 15:02:29
 +++ b/ldscript	2026-12-15 15:02:29
-@@ -38,7 +38,7 @@
+@@ -33,7 +33,16 @@
+ 
+     __ip_len = __ip_end - __ip_start;
+ 
+-    .bss :
++	. = __ip_start + 0x20000-4;
++	.pad_128k :
++	{
++		LONG(0);
++	}
++
++	/* the Link's menu: its variables and stack outside the 128 KB the SAROO loads, in the cartridge's SDRAM after
++	   the agent's blocks (0x02F00000..0x02F2FFFF) and before the mailbox (0x02F40000). What the menu leaves for a
++	   game (the save routines, the cheats) keeps its variables there through the game, as the agent does. */
++    .bss 0x02F30000 (NOLOAD) :
+ 	{
  	    __bss_start = .;
  		*(.bss);
- 		__stack_start = .;
--		. = . + 16384;
-+		. = . + 12288;  /* the Link's menu: 4 KB of the stack's 16 for its code; 449 bytes of it were seen used on a console */
+@@ -42,10 +51,4 @@
  		__stack_end = .;
      	__bss_end = .;
  	}
+-
+-	. = __ip_start + 0x20000-4;
+-	.pad_128k :
+-	{
+-		LONG(0);
+-	}
+ }
 diff --color -ru a/main.c b/main.c
 --- a/main.c	2026-12-14 11:42:39
 +++ b/main.c	2026-12-14 11:42:39
