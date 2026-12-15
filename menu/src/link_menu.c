@@ -407,7 +407,7 @@ enum { TAB_LINK, TAB_PLAYED, TAB_WIFI, TAB_RA, TAB_SAVES, TAB_DRIVE, TAB_SETTING
 static const char *const tab_name[TABS][2] = {TR2("Link", "Link"), TR2("Played", "Jogados"), TR2("Wi-Fi", "Wi-Fi"),
                                               TR2("Trophies", "Conquistas"), TR2("Saves", "Saves"), TR2("Drive", "Drive"),
                                               TR2("Settings", "Ajustes")};
-static const int tab_row[TABS] = {TAB_SETTINGS, TAB_DRIVE, TAB_SAVES, TAB_RA, TAB_WIFI, TAB_PLAYED, TAB_LINK};  // their order there
+static const int tab_row[TABS] = {TAB_LINK, TAB_WIFI, TAB_SAVES, TAB_DRIVE, TAB_RA, TAB_PLAYED, TAB_SETTINGS};  // their order there
 // main_menu's texts in the language now in use (menu_init made them in the one before).
 static void retranslate(void)
 {
