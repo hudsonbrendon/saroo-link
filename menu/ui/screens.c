@@ -81,6 +81,7 @@ static void rows(const struct ui_state *st, int x, int w)
 		int y = LIST_Y + i * ROW, tx = x + 12;
 		if (i == st->cur) row_sel(x, y, w);
 		if (st->marks[i]) { ui_sprite(st->marks[i] == 2 ? S_TROPHY8 : S_DISC8, tx, y + 4); tx += 12; }
+		if (st->stars[i]) { ui_sprite(S_STAR8, tx, y + 4); tx += 12; }
 		ui_text_fit(tx, y, st->items[i], i == st->cur ? P_GOLD : P_PALE, x + w - tx - 4);
 	}
 }
@@ -112,14 +113,21 @@ static void game_info(const struct ui_state *st)
 // The Link's screens share a row of tabs: L and R go from one to the next.
 static void tabs(int on)
 {
-	static const char *const name[6][2] = {TR2("Link", "Link"), TR2("Wi-Fi", "Wi-Fi"), TR2("Trophies", "Conquistas"), TR2("Saves", "Saves"), TR2("Drive", "Drive"), TR2("Settings", "Ajustes")};
-	int x = 8;
-	for (int i = 0; i < 6; i++) {
+	static const char *const name[7][2] = {TR2("Link", "Link"), TR2("Played", "Jogados"), TR2("Wi-Fi", "Wi-Fi"), TR2("Trophies", "Conquistas"),
+	                                       TR2("Saves", "Saves"), TR2("Drive", "Drive"), TR2("Settings", "Ajustes")};
+	int w[7], first = 0, x = 8;
+	for (int i = 0; i < 7; i++) w[i] = ui_text_w(ui_tr(name[i][0], name[i][1])) + 8;
+	for (int sum = 1; first < on; first++, sum = 1) {  // seven may not fit: from the first that leaves the one on in sight
+		for (int i = first; i <= on; i++) sum += w[i] + 2;
+		if (sum + (on < 6 ? 12 : 0) <= 304) break;
+	}
+	if (first) ui_text(x, PANEL_Y - 2, "<", P_SOFT), x += 8;
+	for (int i = first; i < 7; i++) {
 		const char *t = ui_tr(name[i][0], name[i][1]);
-		int w = ui_text_w(t) + 8;
-		ui_key(x, PANEL_Y - 2, w, 17, i == on);
+		if (x + w[i] > (i < 6 ? 304 : 312)) { ui_text(305, PANEL_Y - 2, ">", P_SOFT); break; }
+		ui_key(x, PANEL_Y - 2, w[i], 17, i == on);
 		ui_text(x + 7, PANEL_Y - 2, t, i == on ? P_GOLD : P_PALE);
-		x += w + 2;
+		x += w[i] + 2;
 	}
 }
 
@@ -179,7 +187,7 @@ static void wifi_rows(const struct ui_state *st)
 
 static void wifi_screen(const struct ui_state *st)
 {
-	tabs(1);
+	tabs(2);
 	panel(TAB_Y, TAB_H, S_NET, T("Wi-Fi networks", "Redes Wi-Fi"), st->ssid);
 	ui_screen(12, TAB_Y + 26, 296, TAB_H - 30);
 	wifi_rows(st);
@@ -214,7 +222,7 @@ static void keyboard_rows(const struct ui_state *st)
 
 static void ra_screen(const struct ui_state *st)
 {
-	tabs(2);
+	tabs(3);
 	panel(TAB_Y, TAB_H, S_TROPHY, "RetroAchievements", "softcore");
 	char pts[16], games[40];
 	snprintf(pts, sizeof pts, "%d", st->ra_points);
@@ -253,7 +261,7 @@ static void saves_screen(const struct ui_state *st)
 {
 	char right[32];
 	snprintf(right, sizeof right, "%d KB", st->save_bytes / 1024);
-	tabs(3);
+	tabs(4);
 	panel(TAB_Y, TAB_H, S_SAVE, T("Saves on the card", "Saves do cartão"), st->save_bytes ? right : 0);
 	ui_screen(12, TAB_Y + 26, 296, TAB_H - 30);
 	saves_rows(st);
@@ -292,39 +300,69 @@ static void settings_rows(const struct ui_state *st)
 
 static void settings_screen(const struct ui_state *st)
 {
-	tabs(5);
+	tabs(6);
 	panel(TAB_Y, TAB_H, S_SYSTEM, T("Settings", "Ajustes"), 0);
 	ui_screen(12, TAB_Y + 26, 296, TAB_H - 30);
 	settings_rows(st);
 }
 
-// One game of the list: its expansion memory, and taking it off the card.
+// Time played: "3 h 05 min", "12 min"
+static void played_time(char *out, int n, int secs)
+{
+	if (secs >= 3600) snprintf(out, n, "%d h %02d min", secs / 3600, secs / 60 % 60);
+	else snprintf(out, n, "%d min", secs / 60);
+}
+
+// One game of the list: a favourite, its expansion memory, its cover, its cheats, what it is, taking it off the card.
+#define GAME_ROWS 6
 static void game_rows(const struct ui_state *st)
 {
 	static const char *const ram[3] = {0, "1 MB", "4 MB"};
-	const char *v = !st->game_known ? "-" : st->game_exmem == 1 || st->game_exmem == 2 ? ram[st->game_exmem] : T("none", "nenhuma");
-	int y = PANEL_Y + 34, w = ui_text_w(v);
+	static const char *const name[GAME_ROWS][2] = {TR2("Favourite", "Favorito"), TR2("Expansion RAM", "Memória extra"), TR2("Cover", "Capa"),
+	                                               TR2("Cheats", "Trapaças"), TR2("About the game", "Sobre o jogo"), TR2("Remove from the card", "Apagar do cartão")};
+	static const char *const help[GAME_ROWS][2][2] = {
+		{TR2("A marks it: the Played tab (START) lists", "A marca: a aba Jogados (START) mostra"), TR2("favourites first.", "os favoritos primeiro.")},
+		{TR2("The RAM cartridge the game wants.", "O cartucho de RAM que o jogo pede."), TR2("Counts from its next start.", "Vale da próxima vez que abrir.")},
+		{TR2("A removes it. A new one: by the web page.", "A tira. Uma nova: pela página web."), TR2("Gone at the next power-on.", "Some quando ligar de novo.")},
+		{TR2("Action Replay codes, written into the game", "Códigos Action Replay, escritos no jogo"), TR2("while it runs. Its achievements wait.", "enquanto ele roda. As conquistas esperam.")},
+		{TR2("What Wikipedia says of it.", "O que a Wikipedia diz dele."), {0, 0}},
+		{TR2("The folder and every file in it.", "A pasta e todos os arquivos dela."), {0, 0}},
+	};
+	char cheats[32], t[48], when[64];
+	const char *v[GAME_ROWS];
+	v[0] = !st->game_known ? "-" : st->game_fav ? T("yes", "sim") : T("no", "não");
+	v[1] = !st->game_known ? "-" : st->game_exmem == 1 || st->game_exmem == 2 ? ram[st->game_exmem] : T("none", "nenhuma");
+	v[2] = !st->game_known ? "-" : st->game_cover ? T("on the card", "no cartão") : T("none", "nenhuma");
+	if (st->game_cheats) snprintf(cheats, sizeof cheats, T("%d of %d on", "%d de %d ligadas"), st->game_on, st->game_cheats);
+	v[3] = !st->game_known ? "-" : st->game_cheats ? cheats : T("none", "nenhuma");
+	v[4] = "Wikipedia";
+	v[5] = 0;
 	ui_rect(14, PANEL_Y + 30, 292, PANEL_H - 36, P_SCREEN);
-	if (st->game_gid && st->game_gid[0]) line_w(y, T("Disc", "Disco"), st->game_gid, P_PALE, 200);
-	y += ROW + 8;
-	for (int i = 0; i < 3; i++, y += ROW + 3) {
-		int on = i == st->cur;
-		const char *r = i == 1 ? (st->game_cover ? T("on the card", "no cartão") : T("none", "nenhuma")) : v;
-		if (on) row_sel(14, y, 292);
-		ui_text(28, y, i == 2 ? T("Remove from the card", "Apagar do cartão") : i ? T("Cover", "Capa") : T("Expansion RAM", "Memória extra"),
-		        on ? (i ? P_B : P_GOLD) : P_SOFT);
-		if (i == 2) continue;
-		w = ui_text_w(r);
-		if (on && !i) ui_text(290 - w - 14, y, "<", P_SOFT);
-		ui_text(290 - w, y, r, on ? P_PALE : P_SOFT);
-		if (on && !i) ui_text(294, y, ">", P_SOFT);
+	int y = PANEL_Y + 32;
+	if (st->game_gid && st->game_gid[0]) ui_text(18, y, st->game_gid, P_SOFT);
+	if (st->game_known) {  // time played, when it last started
+		played_time(t, sizeof t, st->game_secs);
+		if (!st->game_secs && !(st->game_last && st->game_last[0])) snprintf(when, sizeof when, "%s", T("never played", "nunca jogado"));
+		else if (st->game_last && st->game_last[0]) snprintf(when, sizeof when, "%s, %s", t, st->game_last);
+		else snprintf(when, sizeof when, "%s", t);
+		ui_text_right(302, y, when, P_SOFT);
 	}
-	y += 6;
-	ui_text_fit(18, y, st->cur == 2 ? T("The folder and every file in it.", "A pasta e todos os arquivos dela.")
-	                   : st->cur ? T("A removes it. A new one: by the web page.", "A tira. Uma nova: pela página web.")
-	                             : T("The RAM cartridge the game wants.", "O cartucho de RAM que o jogo pede."), P_K0, 284);
-	if (st->cur != 2)
-		ui_text_fit(18, y + ROW, st->cur ? T("Gone at the next power-on.", "Some quando ligar de novo.") : T("Counts from its next start.", "Vale da próxima vez que abrir."), P_K0, 284);
+	y += ROW + 2;
+	for (int i = 0; i < GAME_ROWS; i++, y += ROW) {
+		int on = i == st->cur, tx = 28;
+		if (on) row_sel(14, y, 292);
+		if (i == 0 && st->game_fav) ui_sprite(S_STAR8, tx, y + 4), tx += 12;
+		ui_text(tx, y, ui_tr(name[i][0], name[i][1]), on ? (i == 5 ? P_B : P_GOLD) : P_SOFT);
+		if (!v[i]) continue;
+		int w = ui_text_w(v[i]), arrows = on && i == 1;
+		if (arrows) ui_text(290 - w - 14, y, "<", P_SOFT);
+		ui_text(290 - w, y, v[i], on ? P_PALE : P_SOFT);
+		if (arrows || (on && (i == 3 || i == 4))) ui_text(294, y, ">", P_SOFT);
+	}
+	y += 2;
+	int r = st->cur < GAME_ROWS ? st->cur : 0;
+	ui_text_fit(18, y, ui_tr(help[r][0][0], help[r][0][1]), P_K0, 284);
+	if (help[r][1][0]) ui_text_fit(18, y + ROW, ui_tr(help[r][1][0], help[r][1][1]), P_K0, 284);
 }
 
 static void game_screen(const struct ui_state *st)
@@ -332,6 +370,104 @@ static void game_screen(const struct ui_state *st)
 	panel(PANEL_Y, PANEL_H, S_DISC, st->game_name ? st->game_name : "", T("options", "opções"));
 	ui_screen(12, PANEL_Y + 28, 296, PANEL_H - 32);
 	game_rows(st);
+}
+
+// A game's cheats (kept on the Link, switched on and off here), or the lists found for it to pick one from.
+#define CHEAT_ROWS 8
+static void cheats_rows(const struct ui_state *st)
+{
+	ui_rect(14, PANEL_Y + 30, 292, PANEL_H - 36, P_SCREEN);
+	int y = PANEL_Y + 32;
+	if (st->cheats_state == 0) {  // CHEATS_NONE
+		ui_text(18, y, T("No cheats kept for this game yet.", "Nenhuma trapaça guardada pra esse jogo."), P_PALE); y += ROW + 6;
+		ui_text(18, y, T("Press X to look them up in", "Aperte X pra procurar nas listas"), P_SOFT); y += ROW;
+		ui_text(18, y, T("libretro-database's lists, or type", "da libretro-database, ou digite"), P_SOFT); y += ROW;
+		ui_text(18, y, T("them on the Link's page.", "os códigos na página do Link."), P_SOFT);
+		return;
+	}
+	for (int i = 0; i < CHEAT_ROWS && st->top + i < st->ncheats; i++, y += ROW) {
+		int k = st->top + i, on = k == st->cur;
+		if (on) row_sel(14, y, 292);
+		if (st->cheats_state == 1) {  // CHEATS_LIST
+			const char *v = st->cheats[k].on ? T("on", "ligada") : T("off", "desligada");
+			ui_text_fit(28, y, st->cheats[k].name, on ? P_GOLD : P_PALE, 240 - ui_text_w(v));
+			ui_text_right(302, y, v, st->cheats[k].on ? P_A : P_K0);
+		} else ui_text_fit(28, y, st->cheats[k].name, on ? P_GOLD : P_PALE, 270);
+	}
+	y = PANEL_Y + 32 + CHEAT_ROWS * ROW + 4;
+	if (st->ncheats > CHEAT_ROWS) {
+		char n[16];
+		snprintf(n, sizeof n, "%d/%d", st->cur + 1, st->ncheats);
+		ui_text_right(302, y, n, P_K0);
+	}
+	ui_text_fit(18, y, st->cheats_state == 1 ? T("On ones go into the game as it runs.", "As ligadas vão pro jogo enquanto ele roda.")
+	                                         : T("A adds it, every cheat off.", "A adiciona, todas desligadas."), P_K0, st->ncheats > CHEAT_ROWS ? 240 : 284);
+}
+
+static void cheats_screen(const struct ui_state *st)
+{
+	panel(PANEL_Y, PANEL_H, S_DISC, st->game_name ? st->game_name : "", st->cheats_state == 2 ? T("lists found", "listas achadas") : T("cheats", "trapaças"));
+	ui_screen(12, PANEL_Y + 28, 296, PANEL_H - 32);
+	cheats_rows(st);
+}
+
+// What the game is: Wikipedia's summary, a page at a time.
+#define ABOUT_ROWS 7
+static void about_rows(const struct ui_state *st)
+{
+	ui_rect(14, PANEL_Y + 30, 292, PANEL_H - 36, P_SCREEN);
+	int y = PANEL_Y + 32;
+	if (st->about_state != 1) {  // ABOUT_FOUND
+		ui_text(18, y, st->about_state == 0 ? T("Looking it up on Wikipedia...", "Procurando na Wikipedia...") : st->about_state == 2 ? T("Wikipedia has nothing on it.", "A Wikipedia não tem nada sobre ele.") : T("Wikipedia did not answer.", "A Wikipedia não respondeu."), P_K0);
+		return;
+	}
+	ui_text_fit(18, y, st->about_title, P_GOLD, 284);
+	int n = ui_wrap(18, y + ROW + 4, 284, ROW, st->about_text, P_PALE, st->top, ABOUT_ROWS);
+	y = PANEL_Y + 32 + (ABOUT_ROWS + 1) * ROW + 4;
+	if (n > ABOUT_ROWS) {
+		char p[16];
+		snprintf(p, sizeof p, "%d/%d", st->top / ABOUT_ROWS + 1, (n + ABOUT_ROWS - 1) / ABOUT_ROWS);
+		ui_text_right(302, y, p, P_K0);
+	}
+	ui_text(18, y, "Wikipedia, CC BY-SA 4.0", P_K0);  // the text's licence
+}
+
+static void about_screen(const struct ui_state *st)
+{
+	panel(PANEL_Y, PANEL_H, S_DISC, st->game_name ? st->game_name : "", T("about", "sobre"));
+	ui_screen(12, PANEL_Y + 28, 296, PANEL_H - 32);
+	about_rows(st);
+}
+
+// The games played lately, favourites first: A starts one.
+#define PLAYED_ROWS 8
+static void played_rows(const struct ui_state *st)
+{
+	ui_rect(14, TAB_Y + 28, 292, TAB_H - 34, P_SCREEN);
+	if (!st->nplayed) {
+		ui_text(24, TAB_Y + 32, T("Nothing played yet.", "Nada jogado ainda."), P_K0);
+		ui_text(24, TAB_Y + 32 + ROW + 4, T("X on a game of the list: a favourite.", "X num jogo da lista: favorito."), P_K0);
+	}
+	for (int i = 0; i < PLAYED_ROWS && st->top + i < st->nplayed; i++) {
+		const struct ui_played *p = &st->played[st->top + i];
+		int y = TAB_Y + 30 + i * ROW, on = st->top + i == st->cur, tx = 28;
+		char t[24];
+		if (on) row_sel(14, y, 292);
+		if (p->fav) ui_sprite(S_STAR8, tx, y + 4);
+		tx += 12;
+		played_time(t, sizeof t, p->secs);
+		ui_text_fit(tx, y, p->name, on ? P_GOLD : P_PALE, 112);
+		if (p->secs) ui_text_right(232, y, t, P_SOFT);
+		if (p->last) ui_text_right(302, y, p->last, P_K0);
+	}
+}
+
+static void played_screen(const struct ui_state *st)
+{
+	tabs(1);
+	panel(TAB_Y, TAB_H, S_DISC, T("Played lately", "Jogados por último"), 0);
+	ui_screen(12, TAB_Y + 26, 296, TAB_H - 30);
+	played_rows(st);
 }
 
 // Google Drive: sign in with a code typed on a phone (the QR opens the page), then the copies go up by themselves.
@@ -345,7 +481,7 @@ static void drive_screen(const struct ui_state *st)
 {
 	char n[16], s[64];
 	int y = TAB_Y + 30;
-	tabs(4);
+	tabs(5);
 	int on = st->drive_state == 3;  // the account in the title bar: the QR of its folder takes the panel's right
 	const char *who = on && st->drive_account && st->drive_account[0] ? st->drive_account : 0;
 	int alone = who && ui_text_w(who) + ui_text_w("Google Drive") > 236;  // a long address: whole, in the title's place
@@ -403,6 +539,9 @@ void ui_draw_rows(int screen, const struct ui_state *st)
 	case UI_KEYBOARD: keyboard_rows(st); break;
 	case UI_SETTINGS: settings_rows(st); break;
 	case UI_GAME: game_rows(st); break;
+	case UI_PLAYED: played_rows(st); break;
+	case UI_CHEATS: cheats_rows(st); break;
+	case UI_ABOUT: about_rows(st); break;
 	default: ui_draw(screen, st); return;
 	}
 }
@@ -430,6 +569,9 @@ void ui_draw(int screen, const struct ui_state *st)
 	case UI_SAVES: saves_screen(st); break;
 	case UI_SETTINGS: settings_screen(st); break;
 	case UI_GAME: game_screen(st); break;
+	case UI_PLAYED: played_screen(st); break;
+	case UI_CHEATS: cheats_screen(st); break;
+	case UI_ABOUT: about_screen(st); break;
 	case UI_DRIVE: drive_screen(st); break;
 	case UI_KEYBOARD:
 		panel(PANEL_Y, PANEL_H, S_NET, st->field_label, 0);

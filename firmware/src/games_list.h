@@ -11,3 +11,9 @@ String games_json();
 // set, 2 a set), and how many of the card's games have a set.
 int games_ra(const String &folder);
 void games_count(int &with, int &total);
+// A folder's header MD5 as the last scan read it ("" not known), and the other way round.
+String games_md5(const String &folder);
+String games_folder(const String &md5);
+// An HTTPS GET on the games task (the one with room for TLS), for a task without it; waiting(ms) is called while it
+// runs (menu_link.cpp: the heartbeat the TV watches). False: no answer in 12 s, or not a 200.
+bool games_fetch(const String &url, String &out, void (*waiting)(uint32_t ms));

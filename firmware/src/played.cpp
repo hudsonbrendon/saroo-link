@@ -7,7 +7,7 @@
 static SemaphoreHandle_t lock;
 static PlayedMap all;
 static std::string now_md5;  // the game running, "" none
-static uint32_t counted_at, saved_at;
+static uint32_t counted_at, saved_at, changes;
 
 static void save() {
     File f = LittleFS.open("/played.tsv", "w");
@@ -53,6 +53,7 @@ bool played_fav(const String &md5, bool on) {
     if (!lock || !played_key(md5.c_str())) return false;
     xSemaphoreTake(lock, portMAX_DELAY);
     all[md5.c_str()].fav = on;
+    changes++;
     save();
     xSemaphoreGive(lock);
     return true;
@@ -65,3 +66,23 @@ String played_json() {
     xSemaphoreGive(lock);
     return String(out.c_str());
 }
+
+Played played_get(const String &md5) {
+    Played p;
+    if (!lock) return p;
+    xSemaphoreTake(lock, portMAX_DELAY);
+    auto it = all.find(md5.c_str());
+    if (it != all.end()) p = it->second;
+    xSemaphoreGive(lock);
+    return p;
+}
+
+PlayedMap played_all() {
+    if (!lock) return {};
+    xSemaphoreTake(lock, portMAX_DELAY);
+    PlayedMap copy = all;
+    xSemaphoreGive(lock);
+    return copy;
+}
+
+uint32_t played_changes() { return changes; }

@@ -124,6 +124,30 @@ int ui_text_fit(int x, int y, const char *s, int c, int max_w)
 
 void ui_text_right(int right, int y, const char *s, int c) { ui_text(right - ui_text_w(s), y, s, c); }
 
+int ui_wrap(int x, int y, int w, int lh, const char *s, int c, int skip, int rows)
+{
+	int n = 0;
+	while (*s) {
+		const char *p = s, *space = 0, *end, *next;
+		int width = 0;
+		while (*p && *p != '\n') {
+			const char *at = p;
+			int ch = next_char(&p), gw = glyph(0, 0, ch, 0, 0);
+			if (width + gw > w && at != s) { p = at; break; }
+			if (ch == ' ') space = at;
+			width += gw;
+		}
+		end = next = p;
+		if (*p == '\n') next = p + 1;
+		else if (*p && space) end = space, next = space + 1;
+		if (n >= skip && n < skip + rows)
+			for (int tx = x; s < end;) tx += glyph(tx, y + (n - skip) * lh, next_char(&s), c, 1);
+		n++;
+		s = next;
+	}
+	return n;
+}
+
 void ui_qr(int x, int y, const unsigned char *m, int n, int scale)
 {
 	ui_rect(x, y, (n + 4) * scale, (n + 4) * scale, P_PALE);  // the quiet zone, two modules

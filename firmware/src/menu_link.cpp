@@ -4,6 +4,8 @@
 // achievements), out come the requests typed on the TV (Wi-Fi, RetroAchievements login, the card's saves), and a
 // game asked for on the web page goes in to be started.
 #include "menu_link.h"
+#include <LittleFS.h>
+#include <MD5Builder.h>
 #include <Preferences.h>
 #include <WiFi.h>
 #include <algorithm>
@@ -12,10 +14,15 @@
 #include "card_path.h"
 #include "cart.h"
 #include "drive.h"
+#include "about_text.h"
+#include "cheats.h"
+#include "cheats_text.h"
 #include "files.h"
 #include "fwupdate.h"
 #include "games.h"
 #include "games_list.h"
+#include "json.h"
+#include "played.h"
 #include "qrcode.h"
 #include "ra.h"
 #include "saves.h"
@@ -273,30 +280,98 @@ static String set_card(const char *key, int value, bool *done = nullptr) {
     return T("Saved on the card.", "Salvo no cartão.");
 }
 
-// A game of the SAROO's list for its Options screen on the TV: what it is, its expansion memory, or gone.
-static String game_request(const char *place, const char *what) {
-    mail_game g = {};
-    uint32_t index = atoi(place);
+// An entry of IMGINFO as a folder of /SAROO/ISO: the SAROO's menu at 594a15e lists the folders themselves; an older one
+// had "folder/image" there.
+static String folder_of(const String &entry) {
+    int slash = entry.indexOf('/');
+    return slash > 0 ? entry.substring(0, slash) : entry;
+}
+
+// The folder (under /SAROO/ISO) of the game at a place of the SAROO's list (IMGINFO: the category on the TV), "" none.
+// ponytail: the folder is taken from /SAROO/ISO; a card with categories (folders of folders) is not handled.
+static String folder_at(uint32_t index) {
     uint8_t *info = (uint8_t *)ps_malloc(IMGINFO_BYTES);
-    String folder, said;
+    String folder;
     bool ok = info && cart_take(3000);
     if (ok) ok = cart_read(IMGINFO, info, IMGINFO_BYTES), cart_give();
     uint32_t count = ok ? info[0] | info[1] << 8 | info[2] << 16 | info[3] << 24 : 0;
     if (index < count && 8 + 4 * count <= IMGINFO_BYTES) {
         const uint8_t *p = info + 4 + 4 * index;
         uint32_t at = p[0] | p[1] << 8 | p[2] << 16 | p[3] << 24;
-        if (at < IMGINFO_BYTES) folder = String((const char *)info + at).substring(0, 160);
-        if (folder.indexOf('/') > 0) folder = folder.substring(0, folder.indexOf('/'));
+        if (at < IMGINFO_BYTES) folder = folder_of(String((const char *)info + at).substring(0, 160));
     }
     free(info);
-    // ponytail: the folder is taken from /SAROO/ISO; a card with categories (folders of folders) is not handled.
-    if (!folder.length()) return T("That game was not found.", "Não achei esse jogo.");
-    String dir = String(GAMES_DIR) + "/" + folder, gid;
-    uint8_t header[512];
-    if (cart_files_ok() && cart_take(5000)) {
-        if (game_header(dir, header)) gid = String((const char *)header + 0x20, 16);
-        cart_give();
+    return folder;
+}
+
+// The places of the SAROO's list of the folders asked for (-1: not on it).
+static std::vector<int> places_of(const std::vector<String> &folders) {
+    std::vector<int> out(folders.size(), -1);
+    uint8_t *info = (uint8_t *)ps_malloc(IMGINFO_BYTES);
+    bool ok = info && cart_take(3000);
+    if (ok) ok = cart_read(IMGINFO, info, IMGINFO_BYTES), cart_give();
+    uint32_t count = ok ? info[0] | info[1] << 8 | info[2] << 16 | info[3] << 24 : 0;
+    if (count > MAIL_GAMES || 8 + 4 * count > IMGINFO_BYTES) count = 0;
+    for (uint32_t i = 0; i < count; i++) {
+        const uint8_t *p = info + 4 + 4 * i;
+        uint32_t at = p[0] | p[1] << 8 | p[2] << 16 | p[3] << 24;
+        String folder = folder_of(at < IMGINFO_BYTES ? String((const char *)info + at).substring(0, 160) : "");
+        for (size_t k = 0; k < folders.size(); k++)
+            if (folder.length() && out[k] < 0 && folder == folders[k]) out[k] = i;
     }
+    free(info);
+    return out;
+}
+
+// A folder's disc: its header's MD5 (what RetroAchievements, the playtime and the cheats name a game by) and its id.
+static bool disc_of(const String &folder, String &md5, String &gid) {
+    uint8_t header[512];
+    bool ok = cart_files_ok() && cart_take(5000);
+    if (ok) ok = game_header(String(GAMES_DIR) + "/" + folder, header), cart_give();
+    if (!ok) return false;
+    MD5Builder m;
+    m.begin();
+    m.add(header, sizeof header);
+    m.calculate();
+    md5 = m.toString();
+    gid = String((const char *)header + 0x20, 16);
+    return true;
+}
+
+// Text cut to fit n bytes with its zero, never in the middle of a character.
+static void put_text(char *dst, const String &text, size_t n) {
+    size_t k = text.length() < n ? text.length() : n - 1;
+    while (k && k < text.length() && ((uint8_t)text[k] & 0xC0) == 0x80) k--;
+    memcpy(dst, text.c_str(), k);
+    dst[k] = 0;
+}
+
+// When a game last started, as the TV's language writes a date; "" never.
+static String when(uint32_t unix_time) {
+    if (!unix_time) return "";
+    time_t t = unix_time + (link_offset() == CLOCK_UNSET ? 0 : (time_t)link_offset() * 60);
+    struct tm tm;
+    char out[16];
+    gmtime_r(&t, &tm);
+    strftime(out, sizeof out, tv_lang == 1 ? "%d %b %Y" : tv_lang == 0 || tv_lang == 3 || tv_lang == 6 ? "%Y-%m-%d" : tv_lang == 5 || tv_lang == 7 || tv_lang == 10 || tv_lang == 13 ? "%d.%m.%Y" : "%d/%m/%Y", &tm);
+    return out;
+}
+
+static std::vector<CheatBlock> blocks_of(const String &md5) {
+    std::vector<CheatBlock> all = cheat_blocks(cheats_get(md5).c_str()), out;
+    for (CheatBlock &b : all)
+        if (b.codes) out.push_back(b);
+    return out;
+}
+
+// A game of the SAROO's list for its Options screen on the TV: what it is, its expansion memory, a favourite, or gone.
+static String game_request(const char *place, const char *what) {
+    mail_game g = {};
+    uint32_t index = atoi(place);
+    String folder = folder_at(index), said;
+    if (!folder.length()) return T("That game was not found.", "Não achei esse jogo.");
+    String dir = String(GAMES_DIR) + "/" + folder, gid, md5;
+    disc_of(folder, md5, gid);
     String w = what;
     if (w.startsWith("exmem=") && gid.length()) {
         int n = w.substring(6).toInt();
@@ -304,6 +379,9 @@ static String game_request(const char *place, const char *what) {
         said = done ? T("Saved. Counts when the game starts.", "Salvo. Vale quando o jogo abrir.") : T("Could not save it.", "Não deu pra salvar.");
     } else if (w.startsWith("exmem=")) {
         said = T("This disc has no id the SAROO reads.", "Esse disco não tem um id que o SAROO leia.");
+    } else if (w.startsWith("fav=")) {
+        bool on = w.substring(4).toInt();
+        said = !played_fav(md5, on) ? T("Could not save it.", "Não deu pra salvar.") : on ? T("A favourite now.", "Agora é favorito.") : T("Not a favourite any more.", "Não é mais favorito.");
     } else if (w == "cover=0") {
         bool done = !cover_of(folder, true);
         said = done ? T("Cover removed. Gone at the next power-on.", "Capa tirada. Some quando ligar de novo.") : T("Could not take the cover away.", "Não deu pra tirar a capa.");
@@ -315,28 +393,206 @@ static String game_request(const char *place, const char *what) {
         if (!err) folder = "";
     }
     String section = gid.length() ? config_game(gid) : "";
+    Played p = played_get(md5);
+    std::vector<CheatBlock> cheats = blocks_of(md5);
+    uint32_t on = 0;
+    for (const CheatBlock &b : cheats) on += !b.off;
     put32((uint8_t *)&g.index, index);
     put32((uint8_t *)&g.known, 1);
     put32((uint8_t *)&g.cover, folder.length() && cover_of(folder, false) == 1);
     put32((uint8_t *)&g.exmem, section.indexOf("exmem_4M") >= 0 ? 2 : section.indexOf("exmem_1M") >= 0 ? 1 : 0);
+    put32((uint8_t *)&g.fav, p.fav);
+    put32((uint8_t *)&g.secs, p.secs);
+    put32((uint8_t *)&g.cheats, cheats.size());
+    put32((uint8_t *)&g.on, on);
+    put_text(g.last, when(p.last), sizeof g.last);
     strlcpy(g.folder, folder.c_str(), sizeof g.folder);
     strlcpy(g.gid, gid.c_str(), sizeof g.gid);
     wr(OFF(game), &g, sizeof g);
     return said;
 }
 
+// The games played, for the TV's Played tab: favourites first, then the last started.
+static String played_request() {
+    PlayedMap all = played_all();
+    std::vector<std::pair<std::string, Played>> list;
+    for (auto &e : all)
+        if (e.second.fav || e.second.secs) list.push_back(e);
+    std::sort(list.begin(), list.end(), [](const std::pair<std::string, Played> &a, const std::pair<std::string, Played> &b) {
+        return a.second.fav != b.second.fav ? a.second.fav > b.second.fav : a.second.last > b.second.last;
+    });
+    std::vector<String> folders;
+    std::vector<const Played *> of;
+    for (auto &e : list) {
+        String folder = games_folder(e.first.c_str());
+        if (folder.length() && folders.size() < MAIL_PLAYED) folders.push_back(folder), of.push_back(&e.second);
+    }
+    std::vector<int> places = places_of(folders);
+    uint8_t buf[4 + MAIL_PLAYED * sizeof(mail_played)] = {};
+    uint32_t n = 0;
+    for (size_t i = 0; i < folders.size(); i++) {
+        if (places[i] < 0) continue;
+        mail_played *m = (mail_played *)(buf + 4 + n++ * sizeof(mail_played));
+        put32((uint8_t *)&m->index, places[i]);
+        put32((uint8_t *)&m->fav, of[i]->fav);
+        put32((uint8_t *)&m->secs, of[i]->secs);
+        put_text(m->name, folders[i], sizeof m->name);
+        put_text(m->last, when(of[i]->last), sizeof m->last);
+    }
+    put32(buf, n);
+    wr(OFF(nplayed), buf, sizeof buf);
+    return "";  // none: the tab says so
+}
+
+// libretro-database's cheat lists (CC-BY-SA 4.0), as the page finds them.
+static const char CHT_TREE[] = "https://api.github.com/repos/libretro/libretro-database/git/trees/master:cht%2FSega%20-%20Saturn";
+static const char CHT_RAW[] = "https://raw.githubusercontent.com/libretro/libretro-database/master/cht/Sega%20-%20Saturn/";
+static std::vector<String> found;  // the lists found by the last "find", for "take"
+
+static String url_part(const String &s) {
+    String out;
+    static const char hex[] = "0123456789ABCDEF";
+    for (size_t i = 0; i < s.length(); i++) {
+        uint8_t c = s[i];
+        if (isalnum(c) || c == '-' || c == '_' || c == '.') out += (char)c;
+        else out += '%', out += hex[c >> 4], out += hex[c & 15];
+    }
+    return out;
+}
+
+static void put_cheats(uint32_t index, uint32_t state, const std::vector<String> &names, const std::vector<bool> &on) {
+    uint8_t buf[12 + MAIL_CHEATS * sizeof(mail_cheat)] = {};
+    uint32_t n = names.size() < MAIL_CHEATS ? names.size() : MAIL_CHEATS;
+    put32(buf, index), put32(buf + 4, state), put32(buf + 8, n);
+    for (uint32_t i = 0; i < n; i++) {
+        mail_cheat *c = (mail_cheat *)(buf + 12 + i * sizeof(mail_cheat));
+        put_text(c->name, names[i], sizeof c->name);
+        put32((uint8_t *)&c->on, i < on.size() && on[i]);
+    }
+    wr(OFF(cheats_index), buf, sizeof buf);
+}
+
+static String cheats_request(const char *place, const char *what) {
+    uint32_t index = atoi(place);
+    String folder = folder_at(index), md5, gid, w = what, said;
+    if (!folder.length() || !disc_of(folder, md5, gid)) return T("That game was not found.", "Não achei esse jogo.");
+    std::vector<CheatBlock> blocks = blocks_of(md5);
+    if (w == "find") {
+        String tree;
+        if (!games_fetch(CHT_TREE, tree, wait)) return T("GitHub did not answer.", "O GitHub não respondeu.");
+        found.clear();
+        std::string body = tree.c_str(), path;
+        tree = "";
+        for (size_t at = 0; found.size() < MAIL_CHEATS && about_field(body, "path", at, path);)
+            if (cheat_match(path, folder.c_str())) found.push_back(path.c_str());
+        if (!found.empty()) {
+            std::vector<String> names;
+            for (const String &f : found) names.push_back(f.substring(0, f.length() - 4));
+            put_cheats(index, CHEATS_FOUND, names, {});
+            return T("Pick the one for your disc's region.", "Escolha a da região do seu disco.");
+        }
+        said = T("No list found for this game.", "Nenhuma lista achada pra esse jogo.");
+    } else if (w.startsWith("take=")) {
+        size_t n = w.substring(5).toInt();
+        String cht;
+        if (n >= found.size()) return T("Look them up again.", "Procure de novo.");
+        if (!games_fetch(CHT_RAW + url_part(found[n]), cht, wait)) return T("GitHub did not answer.", "O GitHub não respondeu.");
+        std::vector<CheatBlock> got = cheat_cht(cht.c_str());
+        String mine = cheats_get(md5);
+        mine.trim();
+        cheats_set(md5, (mine.length() ? mine + "\n" : "") + cheat_text(got).c_str());
+        found.clear();
+        blocks = blocks_of(md5);
+        said = with(T("%d cheats added, all off.", "%d trapaças adicionadas, todas desligadas."), (int)got.size());
+    } else if (w.startsWith("flip=")) {
+        size_t n = w.substring(5).toInt();
+        if (n < blocks.size()) {
+            std::vector<CheatBlock> all = cheat_blocks(cheats_get(md5).c_str());
+            for (size_t i = 0, k = 0; i < all.size(); i++)
+                if (all[i].codes && k++ == n) all[i].off = !all[i].off;
+            cheats_set(md5, cheat_text(all).c_str());
+            blocks = blocks_of(md5);
+            said = blocks[n].off ? T("Off.", "Desligada.") : T("On: written into the game while it runs.", "Ligada: vai pro jogo enquanto ele roda.");
+        }
+    }
+    std::vector<String> names;
+    std::vector<bool> on;
+    for (const CheatBlock &b : blocks) names.push_back(b.name.c_str()), on.push_back(!b.off);
+    put_cheats(index, blocks.empty() ? CHEATS_NONE : CHEATS_LIST, names, on);
+    return said;
+}
+
+// What a game is: Wikipedia's summary, in the TV's language when its Wikipedia has the game, else in English; kept on
+// the Link's flash (/about/<md5>.<site>.txt: the title, a line, the text; nothing found: the file is empty).
+static String about_request(const char *place) {
+    uint32_t index = atoi(place);
+    String folder = folder_at(index), md5, gid, title, text;
+    uint8_t head[8];
+    uint32_t state = ABOUT_NONE;
+    if (!folder.length() || !disc_of(folder, md5, gid)) return T("That game was not found.", "Não achei esse jogo.");
+    put32(head, index), put32(head + 4, ABOUT_ASKING);
+    wr(OFF(about_index), head, 8);
+    const char *site = about_site(tv_lang);
+    String path = "/about/" + md5 + "." + site + ".txt";
+    File cached = LittleFS.open(path, "r");
+    if (cached) {
+        title = cached.readStringUntil('\n');
+        text = cached.readString();
+        cached.close();
+        state = title.length() ? ABOUT_FOUND : ABOUT_NONE;
+    } else {
+        std::vector<std::string> titles;
+        std::vector<const char *> sites;
+        const char *both[] = {site, "en"};
+        bool answered = false;
+        for (int k = 0; k < (strcmp(site, "en") ? 2 : 1); k++) {
+            String body;
+            if (!games_fetch(String("https://") + both[k] + ".wikipedia.org/w/api.php?action=query&list=search&srlimit=5&format=json&srsearch=" + url_part(folder), body, wait)) continue;
+            answered = true;
+            for (const std::string &t : about_titles(body.c_str())) titles.push_back(t), sites.push_back(both[k]);
+        }
+        std::string pick = about_pick(titles, folder.c_str());
+        size_t at = 0;
+        for (size_t i = 0; i < titles.size(); i++)
+            if (titles[i] == pick) at = i;
+        String body;
+        std::string extract;
+        size_t from = 0;
+        if (pick.size() && games_fetch(String("https://") + sites[at] + ".wikipedia.org/api/rest_v1/page/summary/" + about_path(pick).c_str(), body, wait) &&
+            about_field(body.c_str(), "extract", from, extract) && extract.size())
+            title = pick.c_str(), text = extract.c_str(), state = ABOUT_FOUND;
+        else if (!answered || pick.size()) state = ABOUT_OFFLINE;  // not cached: the next time asks again
+        if (state != ABOUT_OFFLINE) {
+            LittleFS.mkdir("/about");
+            File f = LittleFS.open(path, "w");
+            if (f) f.print(title + "\n" + text), f.close();
+        }
+    }
+    uint8_t *buf = (uint8_t *)calloc(1, 8 + 64 + MAIL_ABOUT);
+    if (!buf) return T("Could not save it.", "Não deu pra salvar.");
+    put32(buf, index), put32(buf + 4, state);
+    put_text((char *)buf + 8, title, 64);
+    put_text((char *)buf + 72, text, MAIL_ABOUT);
+    wr(OFF(about_index), buf, 8 + 64 + MAIL_ABOUT);
+    free(buf);
+    return state == ABOUT_OFFLINE ? T("Wikipedia did not answer.", "A Wikipedia não respondeu.") : state == ABOUT_NONE ? T("Wikipedia has nothing on it.", "A Wikipedia não tem nada sobre ele.") : "";
+}
+
 // Which games of the SAROO's list (IMGINFO: the category on the TV) have achievements: the folder of each.
 static void put_games(bool force) {
     static uint8_t last[64];
     static int last_with = -1, last_total = -1;
+    static uint32_t last_changes = ~0u;
     uint8_t head[64];
     int with = 0, total = 0;
     games_count(with, total);
     if (!cart_take(2000)) return;
     bool ok = cart_read(IMGINFO, head, sizeof head);
     cart_give();
-    if (!ok || (!force && !memcmp(head, last, sizeof head) && with == last_with && total == last_total)) return;
-    uint8_t *info = (uint8_t *)ps_malloc(IMGINFO_BYTES), *out = (uint8_t *)ps_malloc(MAIL_GAMES * 2);
+    uint32_t changes = played_changes();
+    if (!ok || (!force && !memcmp(head, last, sizeof head) && with == last_with && total == last_total && changes == last_changes)) return;
+    uint8_t *info = (uint8_t *)ps_malloc(IMGINFO_BYTES), *out = (uint8_t *)ps_malloc(MAIL_GAMES * 2), *fav = (uint8_t *)ps_calloc(1, MAIL_GAMES / 8);
+    PlayedMap played = played_all();
     if (info && out && cart_take(3000)) {
         ok = cart_read(IMGINFO, info, IMGINFO_BYTES);
         cart_give();
@@ -345,18 +601,20 @@ static void put_games(bool force) {
         for (uint32_t i = 0; i < count; i++) {
             const uint8_t *p = info + 4 + 4 * i;
             uint32_t at = p[0] | p[1] << 8 | p[2] << 16 | p[3] << 24;
-            String path = at < IMGINFO_BYTES ? String((const char *)info + at).substring(0, 160) : "";
-            int slash = path.indexOf('/');
-            int v = slash > 0 ? games_ra(path.substring(0, slash)) : 0;
+            String folder = folder_of(at < IMGINFO_BYTES ? String((const char *)info + at).substring(0, 160) : "");
+            int v = folder.length() ? games_ra(folder) : 0;
             out[2 * i] = 0, out[2 * i + 1] = v;
+            auto pl = folder.length() ? played.find(games_md5(folder).c_str()) : played.end();
+            if (pl != played.end() && pl->second.fav) fav[i / 8] |= 1 << (i & 7);
         }
-        if (ok && (!count || wr(OFF(games), out, 2 * count))) {
+        if (ok && (!count || wr(OFF(games), out, 2 * count)) && wr(OFF(fav), fav, MAIL_GAMES / 8)) {
             memcpy(last, head, sizeof head);
-            last_with = with, last_total = total;
+            last_with = with, last_total = total, last_changes = changes;
         }
     }
     free(info);
     free(out);
+    free(fav);
 }
 
 // ---------------------------------------------------------------- the requests
@@ -518,6 +776,13 @@ static void handle(uint32_t seq, uint32_t req, uint32_t lang, const char *a, con
         put_state(false);  // what the Link tab shows of it, now
     } else if (req == REQ_GAME) {
         answer(seq, 0, game_request(a, b));
+        if (!strncmp(b, "fav=", 4)) put_games(true);  // its star in the list
+    } else if (req == REQ_PLAYED) {
+        answer(seq, 0, played_request());
+    } else if (req == REQ_CHEATS) {
+        answer(seq, 0, cheats_request(a, b));
+    } else if (req == REQ_ABOUT) {
+        answer(seq, 0, about_request(a));
     } else if (req == REQ_SET) {
         answer(seq, 0, set_card(a, atoi(b)));
     } else {

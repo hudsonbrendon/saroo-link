@@ -234,6 +234,9 @@ static int vblank(void)
 	return edge;
 }
 
+// A game of the SAROO's list marked a favourite (the Link's stars, link_mail.h: fav).
+static int fav(int index) { return index < MAIL_GAMES && alive && (((volatile u8 *)mb->fav)[index / 8] >> (index & 7) & 1); }
+
 static int bars(int rssi) { return rssi > -60 ? 4 : rssi > -70 ? 3 : 2; }
 
 static void fill_link(void)
@@ -307,7 +310,7 @@ static int tick(void)
 	for (u32 *q = (u32 *)&mb->drive; q < (u32 *)(&mb->drive + 1); q++) sum = sum * 31 + *q;
 	for (int i = 0; i <= SETS; i++) sum = sum * 31 + (&mb->card_known)[i];
 	if (screen == UI_GAMES)
-		for (int i = 0; i < st.n; i++) sum = sum * 31 + mb->games[page * PAGE_ITEMS + first + i];
+		for (int i = 0; i < st.n; i++) sum = sum * 31 + mb->games[page * PAGE_ITEMS + first + i] + fav(page * PAGE_ITEMS + first + i) * 7;
 	if (sum == last_sum) return 0;
 	last_sum = sum;
 	return 1;
@@ -375,6 +378,7 @@ static void fill_menu(MENU_DESC *m)
 		}
 		st.items[i] = item;
 		st.marks[i] = games ? mark(page * PAGE_ITEMS + first + i, 0) : 0;
+		st.stars[i] = games && fav(page * PAGE_ITEMS + first + i);
 	}
 	st.achievements = 0;
 	st.serial = 0;
@@ -567,9 +571,30 @@ static int keyboard(const char *label, char *out, int max, int secret)
 	}
 }
 
-enum { TAB_LINK, TAB_WIFI, TAB_RA, TAB_SAVES, TAB_DRIVE, TAB_SETTINGS, TABS };
-static const int tab_screen[TABS] = {UI_LINK, UI_WIFI, UI_RA, UI_SAVES, UI_DRIVE, UI_SETTINGS};
-static const int tab_mail[TABS] = {SCREEN_MENU, SCREEN_WIFI, SCREEN_RA, SCREEN_SAVES, SCREEN_MENU, SCREEN_MENU};
+enum { TAB_LINK, TAB_PLAYED, TAB_WIFI, TAB_RA, TAB_SAVES, TAB_DRIVE, TAB_SETTINGS, TABS };
+static const int tab_screen[TABS] = {UI_LINK, UI_PLAYED, UI_WIFI, UI_RA, UI_SAVES, UI_DRIVE, UI_SETTINGS};
+static const int tab_mail[TABS] = {SCREEN_MENU, SCREEN_MENU, SCREEN_WIFI, SCREEN_RA, SCREEN_SAVES, SCREEN_MENU, SCREEN_MENU};
+
+// The cursor of a list n long, rows of it on the screen from top: one step (dir), round at the ends.
+static void step(int *cur, int *top, int n, int rows, int dir)
+{
+	if (!n) return;
+	*cur = (*cur + n + dir) % n;
+	if (*cur < *top) *top = *cur;
+	if (*cur >= *top + rows) *top = *cur - rows + 1;
+}
+
+static void fill_played(void)
+{
+	st.nplayed = alive ? RD(nplayed) : 0;
+	if (st.nplayed > MAIL_PLAYED) st.nplayed = MAIL_PLAYED;
+	for (int i = 0; i < st.nplayed; i++) {
+		struct mail_played *p = &mb->played[i];
+		p->name[47] = p->last[15] = 0;
+		st.played[i].name = p->name, st.played[i].last = p->last;
+		st.played[i].secs = RD(played[i].secs), st.played[i].fav = RD(played[i].fav);
+	}
+}
 
 static void fill_tab(int tab)
 {
@@ -604,9 +629,12 @@ static void fill_tab(int tab)
 	st.drive_code = d->code, st.drive_account = d->account, st.drive_last = d->last, st.drive_busy = d->busy, st.drive_error = d->error;
 	st.card_known = alive && RD(card_known);
 	for (int i = 0; i < SETS; i++) st.card[i] = RD(card[i]);
-	int n = tab == TAB_WIFI ? st.nnets : tab == TAB_SAVES ? st.nsaves : tab == TAB_SETTINGS ? SETS + 1 : 0;
+	fill_played();
+	int n = tab == TAB_WIFI ? st.nnets : tab == TAB_SAVES ? st.nsaves : tab == TAB_SETTINGS ? SETS + 1 : tab == TAB_PLAYED ? st.nplayed : 0;
 	if (st.cur >= n) st.cur = n ? n - 1 : 0;
+	if (st.top > st.cur) st.top = st.cur;
 	for (int i = 0; i < 4; i++) st.hints[i].button = 0;
+	if (tab == TAB_PLAYED && st.nplayed) hint(0, H_A, 0, "Play", "Jogar");
 	if (tab == TAB_LINK) hint(0, H_A, 0, "Update", "Atualizar");
 	if (tab == TAB_LINK) hint(3, H_KEY, "X", "Auto", "Auto");
 	if (tab == TAB_WIFI) hint(0, H_A, 0, "Connect", "Conectar");
@@ -626,7 +654,8 @@ static void fill_tab(int tab)
 static void enter_tab(int tab)
 {
 	WR(screen, tab_mail[tab]);
-	st.cur = 0;
+	st.cur = st.top = 0;
+	if (tab == TAB_PLAYED) ask(REQ_PLAYED, 0, 0, T("Reading what was played...", "Lendo o que foi jogado..."));
 	if (tab == TAB_WIFI) ask(REQ_WIFI_SCAN, 0, 0, T("Looking for networks...", "Procurando redes..."));
 	if (tab == TAB_SAVES) ask(REQ_SAVES, 0, 0, T("Reading the card's saves...", "Lendo os saves do cartão..."));
 }
@@ -659,6 +688,8 @@ static void act(int tab)
 		ask(REQ_UPDATE, "install", 0, T("Asking the Link...", "Perguntando ao Link..."));
 	} else if (tab == TAB_LINK) {
 		ask(REQ_UPDATE, "check", 0, T("Looking for a new version...", "Procurando versão nova..."));
+	} else if (tab == TAB_PLAYED && st.nplayed) {
+		launch(RD(played[st.cur].index));
 	}
 }
 
@@ -722,7 +753,7 @@ static void link_screens(void)
 			if (texts) texts = 0, whole = changed = 1;
 			if (changed == 2 && tab == TAB_LINK && RD(ack_result) == 2) sure = 1;  // a newer firmware was found: the next A installs it
 			if ((save_lang() || save_theme()) && !changed) changed = 2;  // Settings' language goes to the card here, not only back in the SAROO's menus
-			if (changed) draw = whole ? 2 : tab == TAB_WIFI || tab == TAB_SAVES || tab == TAB_SETTINGS ? 1 : 2;
+			if (changed) draw = whole ? 2 : tab == TAB_WIFI || tab == TAB_SAVES || tab == TAB_SETTINGS || tab == TAB_PLAYED ? 1 : 2;
 			if (changed == 1 && draw == 1) fill_link(), ui_draw_header(&st);
 			continue;
 		}
@@ -736,9 +767,9 @@ static void link_screens(void)
 			change(st.cur, BUTTON_DOWN(c, PAD_LEFT) ? -1 : 1);
 			draw = 1;  // its row; a new language's texts come from the Link a moment later (tick: texts)
 		} else if (BUTTON_DOWN(c, PAD_UP) || BUTTON_DOWN(c, PAD_DOWN)) {
-			int n = tab == TAB_WIFI ? st.nnets : tab == TAB_SAVES ? st.nsaves : tab == TAB_SETTINGS ? SETS + 1 : 0;
+			int n = tab == TAB_WIFI ? st.nnets : tab == TAB_SAVES ? st.nsaves : tab == TAB_SETTINGS ? SETS + 1 : tab == TAB_PLAYED ? st.nplayed : 0;
 			if (!n) continue;
-			st.cur = (st.cur + (BUTTON_DOWN(c, PAD_DOWN) ? 1 : n - 1)) % n;
+			step(&st.cur, &st.top, n, tab == TAB_PLAYED ? 8 : n, BUTTON_DOWN(c, PAD_DOWN) ? 1 : -1);
 			erase = 0;
 			ui_draw_rows(screen, &st);
 		} else if (BUTTON_DOWN(c, PAD_A)) {
@@ -774,31 +805,134 @@ static void link_screens(void)
 	BGON = layers;
 }
 
+// A game's cheats (link_mail.h: REQ_CHEATS): switched on and off here, kept by the Link; X looks lists up.
+static void cheats_screen(const char *place, int index)
+{
+	static char arg[12];
+	int draw = 2;
+	st.cur = st.top = st.ncheats = 0, st.cheats_state = -1, st.status = 0;
+	ask(REQ_CHEATS, place, "", T("Asking the Link...", "Perguntando ao Link..."));
+	for (;;) {
+		if (draw) {
+			fill_link();
+			if (RD(cheats_index) == (u32)index && !pending) {
+				st.cheats_state = RD(cheats_state);
+				st.ncheats = RD(ncheats) < MAIL_CHEATS ? RD(ncheats) : MAIL_CHEATS;
+				for (int i = 0; i < st.ncheats; i++) {
+					mb->cheats[i].name[43] = 0;
+					st.cheats[i].name = mb->cheats[i].name, st.cheats[i].on = RD(cheats[i].on);
+				}
+			}
+			if (st.cur >= st.ncheats) st.cur = st.top = 0;
+			for (int i = 0; i < 4; i++) st.hints[i].button = 0;
+			int h = 0;
+			if (st.cheats_state == CHEATS_LIST) hint(h++, H_A, 0, "On/off", "Liga/desliga");
+			if (st.cheats_state == CHEATS_FOUND) hint(h++, H_A, 0, "Add", "Adicionar");
+			hint(h++, H_C, 0, "Back", "Voltar");
+			if (st.cheats_state != CHEATS_FOUND) hint(h++, H_KEY, "X", "Look up", "Procurar");
+			if (draw == 2) screen = UI_CHEATS, ui_draw(screen, &st);
+			else ui_draw_rows(screen, &st), ui_draw_footer(&st);
+			draw = 0;
+		}
+		u32 c = conio_getc();
+		if (!c) {
+			if (!vblank()) continue;
+			if (tick() == 2) draw = 2;  // the answer: the list, and its hints
+			continue;
+		}
+		if (BUTTON_DOWN(c, PAD_C)) break;
+		if (pending) continue;
+		if (BUTTON_DOWN(c, PAD_UP) || BUTTON_DOWN(c, PAD_DOWN)) {
+			step(&st.cur, &st.top, st.ncheats, 8, BUTTON_DOWN(c, PAD_DOWN) ? 1 : -1);
+			st.status = 0;
+			draw = 1;
+		} else if (BUTTON_DOWN(c, PAD_A) && st.ncheats && st.cheats_state == CHEATS_LIST) {
+			snprintf(arg, sizeof arg, "flip=%d", st.cur);
+			ask(REQ_CHEATS, place, arg, T("Saving...", "Salvando..."));
+			draw = 1;
+		} else if (BUTTON_DOWN(c, PAD_A) && st.ncheats && st.cheats_state == CHEATS_FOUND) {
+			snprintf(arg, sizeof arg, "take=%d", st.cur);
+			ask(REQ_CHEATS, place, arg, T("Fetching the list...", "Baixando a lista..."));
+			st.cur = st.top = 0;
+			draw = 1;
+		} else if (BUTTON_DOWN(c, PAD_X) && st.cheats_state != CHEATS_FOUND) {
+			ask(REQ_CHEATS, place, "find", T("Looking them up...", "Procurando..."));
+			st.cur = st.top = 0;
+			draw = 1;
+		}
+	}
+	st.status = 0;
+}
+
+// What the game is (link_mail.h: REQ_ABOUT), a page at a time.
+static void about_screen(const char *place, int index)
+{
+	enum { ROWS = 7 };  // screens.c's ABOUT_ROWS
+	int draw = 2, lines = 0;
+	st.top = 0, st.about_state = ABOUT_ASKING, st.status = 0;
+	for (int i = 0; i < 4; i++) st.hints[i].button = 0;
+	hint(0, H_C, 0, "Back", "Voltar");
+	ask(REQ_ABOUT, place, 0, T("Looking it up on Wikipedia...", "Procurando na Wikipedia..."));
+	for (;;) {
+		if (draw) {
+			fill_link();
+			if (RD(about_index) == (u32)index && !pending) {
+				st.about_state = RD(about_state);
+				mb->about_title[63] = mb->about_text[MAIL_ABOUT - 1] = 0;
+				st.about_title = mb->about_title, st.about_text = mb->about_text;
+				lines = st.about_state == ABOUT_FOUND ? ui_wrap(0, 0, 284, 0, st.about_text, 0, 0, 0) : 0;
+				st.hints[1].button = 0;
+				if (lines > ROWS) hint(1, H_KEY, "UP DOWN", "Scroll", "Rolar");
+			}
+			if (draw == 2) screen = UI_ABOUT, ui_draw(screen, &st);
+			else ui_draw_rows(screen, &st), ui_draw_footer(&st);
+			draw = 0;
+		}
+		u32 c = conio_getc();
+		if (!c) {
+			if (!vblank()) continue;
+			if (tick() == 2) draw = 2;
+			continue;
+		}
+		if (BUTTON_DOWN(c, PAD_C)) break;
+		int was = st.top;
+		if (BUTTON_DOWN(c, PAD_DOWN) && st.top + ROWS < lines) st.top += ROWS;
+		if (BUTTON_DOWN(c, PAD_UP) && st.top) st.top -= ROWS;
+		if (st.top != was) draw = 1;
+	}
+	st.status = 0;
+}
+
 // X on a game of the list: its options (link_mail.h: REQ_GAME), the Link doing the work on the card.
 static void game_options(MENU_DESC *m)
 {
+	enum { ROW_FAV, ROW_RAM, ROW_COVER, ROW_CHEATS, ROW_ABOUT, ROW_REMOVE, ROWS };  // screens.c's GAME_ROWS
 	static char place[8], arg[12];
-	static char name[64];
+	static char name[64], last[16];
 	int index = page * PAGE_ITEMS + m->current, confirm = 0, draw = 2;
 	BGON = 0x0001;
 	snprintf(place, sizeof place, "%d", index);
 	copy(name, st.items[st.cur] ? st.items[st.cur] : "", sizeof name);
 	st.game_name = name;
-	st.game_known = 0, st.game_gid = 0, st.cur = 0, st.status = 0, pending = 0;
-	for (int i = 0; i < 4; i++) st.hints[i].button = 0;
-	hint(0, H_A, 0, "Change", "Trocar");
-	hint(1, H_C, 0, "Back", "Voltar");
+	st.game_known = 0, st.game_gid = 0, st.game_last = 0, st.cur = 0, st.status = 0, pending = 0;
 	ask(REQ_GAME, place, "", T("Asking the Link...", "Perguntando ao Link..."));
 	for (;;) {
 		if (draw) {
 			fill_link();
-			mb->game.folder[63] = mb->game.gid[19] = 0;
+			mb->game.folder[63] = mb->game.gid[19] = mb->game.last[15] = 0;
 			if (RD(game.known) && RD(game.index) == (u32)index) {
 				st.game_known = 1;
 				st.game_exmem = RD(game.exmem);
 				st.game_cover = RD(game.cover);
 				st.game_gid = mb->game.gid;
+				st.game_fav = RD(game.fav), st.game_secs = RD(game.secs), st.game_cheats = RD(game.cheats), st.game_on = RD(game.on);
+				copy(last, mb->game.last, sizeof last);
+				st.game_last = last;
 			}
+			for (int i = 0; i < 4; i++) st.hints[i].button = 0;
+			if (st.cur == ROW_CHEATS || st.cur == ROW_ABOUT) hint(0, H_A, 0, "Open", "Abrir");
+			else hint(0, H_A, 0, "Change", "Trocar");
+			hint(1, H_C, 0, "Back", "Voltar");
 			if (draw == 2) screen = UI_GAME, ui_draw(screen, &st);
 			else ui_draw_rows(screen, &st), ui_draw_footer(&st);
 			draw = 0;
@@ -812,16 +946,27 @@ static void game_options(MENU_DESC *m)
 		if (BUTTON_DOWN(c, PAD_C)) break;
 		if (pending) continue;
 		if (BUTTON_DOWN(c, PAD_UP) || BUTTON_DOWN(c, PAD_DOWN)) {
-			st.cur = (st.cur + (BUTTON_DOWN(c, PAD_UP) ? 2 : 1)) % 3, confirm = 0, st.status = 0;
+			st.cur = (st.cur + (BUTTON_DOWN(c, PAD_UP) ? ROWS - 1 : 1)) % ROWS, confirm = 0, st.status = 0;
 			draw = 1;
-		} else if (st.cur == 0 && st.game_known && (BUTTON_DOWN(c, PAD_LEFT) || BUTTON_DOWN(c, PAD_RIGHT) || BUTTON_DOWN(c, PAD_A))) {
+		} else if (st.cur == ROW_FAV && st.game_known && BUTTON_DOWN(c, PAD_A)) {
+			snprintf(arg, sizeof arg, "fav=%d", !st.game_fav);
+			ask(REQ_GAME, place, arg, T("Saving...", "Salvando..."));
+			draw = 1;
+		} else if (st.cur == ROW_RAM && st.game_known && (BUTTON_DOWN(c, PAD_LEFT) || BUTTON_DOWN(c, PAD_RIGHT) || BUTTON_DOWN(c, PAD_A))) {
 			snprintf(arg, sizeof arg, "exmem=%d", (st.game_exmem + (BUTTON_DOWN(c, PAD_LEFT) ? 2 : 1)) % 3);
 			ask(REQ_GAME, place, arg, T("Saving...", "Salvando..."));
 			draw = 1;
-		} else if (st.cur == 1 && st.game_cover && BUTTON_DOWN(c, PAD_A)) {
+		} else if (st.cur == ROW_COVER && st.game_cover && BUTTON_DOWN(c, PAD_A)) {
 			ask(REQ_GAME, place, "cover=0", T("Taking it away...", "Tirando..."));
 			draw = 1;
-		} else if (st.cur == 2 && BUTTON_DOWN(c, PAD_A)) {
+		} else if ((st.cur == ROW_CHEATS || st.cur == ROW_ABOUT) && (BUTTON_DOWN(c, PAD_A) || BUTTON_DOWN(c, PAD_RIGHT))) {
+			int row = st.cur;
+			if (row == ROW_CHEATS) cheats_screen(place, index);
+			else about_screen(place, index);
+			st.cur = row, st.top = 0;
+			ask(REQ_GAME, place, "", T("Asking the Link...", "Perguntando ao Link..."));  // how many cheats are on now
+			draw = 2;
+		} else if (st.cur == ROW_REMOVE && BUTTON_DOWN(c, PAD_A)) {
 			if (!confirm++) st.status = (char *)T("Press A again to remove it from the card.", "Aperte A de novo pra apagar do cartão.");
 			else ask(REQ_GAME, place, "remove", T("Removing...", "Apagando...")), confirm = 0;
 			draw = 1;

@@ -102,8 +102,32 @@ static void scan() {
     file.close();
 }
 
+// HTTPS asked by another task (menu_link.cpp: Wikipedia, libretro-database), done on this one's stack, the one with
+// room for TLS. One at a time; what an asker that gave up waiting left keeps fetch_state at 1 until it is done.
+static String fetch_url, fetched;
+static volatile int fetch_state;  // 0 none, 1 asked, 2 answered, 3 failed
+
+bool games_fetch(const String &url, String &out, void (*waiting)(uint32_t ms)) {
+    if (fetch_state == 1) return false;
+    fetch_url = url;
+    fetch_state = 1;
+    for (int i = 0; i < 48 && fetch_state == 1; i++) waiting(250);  // 12 s: the TV waits 30 for its answer
+    if (fetch_state == 1) return false;
+    bool ok = fetch_state == 2;
+    if (ok) out = fetched;
+    fetched = "";
+    fetch_state = 0;
+    return ok;
+}
+
 static void games_task(void *) {
     for (;;) {
+        if (fetch_state == 1) {
+            String got;
+            bool ok = WiFi.status() == WL_CONNECTED && ra_http_get(fetch_url, got);
+            fetched = ok ? got : "";
+            fetch_state = ok ? 2 : 3;
+        }
         if (xSemaphoreTake(wake, pdMS_TO_TICKS(250))) {
             scanning = true;
             scan();
@@ -150,4 +174,22 @@ void games_count(int &with, int &total) {
     with = 0, total = games.size();
     for (const Game &g : games) with += g.set;
     xSemaphoreGive(lock);
+}
+
+String games_md5(const String &folder) {
+    xSemaphoreTake(lock, portMAX_DELAY);
+    String md5;
+    for (const Game &g : games)
+        if (g.name == folder) md5 = g.md5;
+    xSemaphoreGive(lock);
+    return md5;
+}
+
+String games_folder(const String &md5) {
+    xSemaphoreTake(lock, portMAX_DELAY);
+    String folder;
+    for (const Game &g : games)
+        if (g.md5.length() && g.md5 == md5) folder = g.name;
+    xSemaphoreGive(lock);
+    return folder;
 }

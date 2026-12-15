@@ -1,6 +1,6 @@
 // The mailbox between the SAROO Link's menu (menu/src/link_menu.c, on the Saturn) and the Link
 // (firmware/src/menu_link.cpp, on the ESP32, through the SAROO's monitor: dump/load of the SDRAM).
-// Saturn 0x02F40000 (read through the cache: 0x22F40000), MCU 0x61F40000. Every number big-endian, as the
+// Saturn 0x02F40000 (read through the cache: 0x22F40000), MCU 0x61F40000, 40 KB (the soft UART is at 0x02F60000). Every number big-endian, as the
 // Saturn has it; the Link writes them with put32. Plain C, the same file on both sides.
 #pragma once
 #ifdef LINK_MENU  // the Saturn's build has no C library
@@ -16,10 +16,14 @@ typedef unsigned int uint32_t;
 #define MAIL_MAGIC 0x534C4D4Eu  // "SLMN": the menu is there
 
 // The menu asks (req_seq goes up by one per request), the Link answers (ack_seq = req_seq when done).
-enum { REQ_NONE, REQ_WIFI_SCAN, REQ_WIFI_JOIN, REQ_RA_LOGIN, REQ_RA_LOGOUT, REQ_SAVES, REQ_LANG, REQ_DRIVE, REQ_SET, REQ_GAME, REQ_UPDATE };  // req_arg: the SAROO's lang_id; REQ_DRIVE: req_text[0] connect|disconnect|sync
+enum { REQ_NONE, REQ_WIFI_SCAN, REQ_WIFI_JOIN, REQ_RA_LOGIN, REQ_RA_LOGOUT, REQ_SAVES, REQ_LANG, REQ_DRIVE, REQ_SET, REQ_GAME, REQ_UPDATE, REQ_PLAYED, REQ_CHEATS, REQ_ABOUT };  // req_arg: the SAROO's lang_id; REQ_DRIVE: req_text[0] connect|disconnect|sync
 // REQ_SET: req_text[0] one of SET_KEYS, req_text[1] its new value (a number)
 // REQ_GAME: req_text[0] the game's place in the SAROO's list (IMGINFO, decimal), req_text[1] "" (tell), "exmem=<0|1|2>", "cover=0"
-// (taken away) or "remove"; the answer in game
+// (taken away), "fav=<0|1>" or "remove"; the answer in game
+// REQ_PLAYED: the games played, into played (favourites first, then the last started)
+// REQ_CHEATS: req_text[0] the game's place, req_text[1] "" (its cheats), "flip=<n>" (one on or off), "find" (lists
+// people made, by the game's name: libretro-database's) or "take=<n>" (the found list n, added, all off); in cheats
+// REQ_ABOUT: req_text[0] the game's place; what the game is (Wikipedia's summary) into about
 // REQ_UPDATE (the Link's own firmware): req_text[0] "check" (ack_result 2: a newer one is out), "install", or "auto"
 // (by itself or not: the other way)
 // The Link asks (cmd_seq), the menu answers (cmd_done = cmd_seq).
@@ -34,7 +38,9 @@ enum { DRIVE_OFF, DRIVE_ASKING, DRIVE_CODE, DRIVE_ON, DRIVE_ERROR };  // drive.c
 // that the SAROO itself does not know.
 #define SET_KEYS {"sort_mode", "auto_update", "music", "background", "link_theme"}
 enum { SET_SORT, SET_UPDATE, SET_MUSIC, SET_BACKGROUND, SET_THEME, SETS };
-enum { MAIL_NETS = 8, MAIL_SAVES = 8, MAIL_GAMES = 2048, MAIL_QR = 2044, MAIL_TR = 0x4000 };
+enum { MAIL_NETS = 8, MAIL_SAVES = 8, MAIL_GAMES = 2048, MAIL_QR = 2044, MAIL_TR = 0x4000, MAIL_PLAYED = 10, MAIL_CHEATS = 24, MAIL_ABOUT = 0xF00 };
+enum { CHEATS_NONE, CHEATS_LIST, CHEATS_FOUND };  // cheats.state: none kept, the game's list, lists found to pick from
+enum { ABOUT_ASKING, ABOUT_FOUND, ABOUT_NONE, ABOUT_OFFLINE };
 
 struct mail_net { char ssid[33]; uint8_t level, lock, pad; };              // level 0..4
 struct mail_save { char name[12], when[12]; uint32_t blocks; };
@@ -42,7 +48,11 @@ struct mail_qr { uint32_t n; uint8_t m[MAIL_QR]; };                         // n
 // last: when the newest copy went up ("dd/mm HH:MM UTC"); busy: "sending", "listing", "restoring" or ""
 // A game of the list, for its Options screen. exmem: 0 none, 1 the 1 MB cartridge, 2 the 4 MB one; cover: 1 it has
 // one in cover.bin.
-struct mail_game { uint32_t index, known, exmem, cover; char folder[64], gid[20]; };
+// fav: a favourite; secs: time played; last: when it last started ("" never, as the TV's language writes a date);
+// cheats: how many it has kept, on: how many of them are on.
+struct mail_game { uint32_t index, known, exmem, cover; char folder[64], gid[20]; uint32_t fav, secs, cheats, on; char last[16]; };
+struct mail_played { uint32_t index, fav, secs; char name[48], last[16]; };  // index: its place in the SAROO's list
+struct mail_cheat { char name[44]; uint32_t on; };
 struct mail_drive { uint32_t state, copies; char code[16], account[48], last[20], busy[12], error[48]; uint32_t saves; };  // saves: in the Link's copy of the card's save file
 
 struct mail {
@@ -87,6 +97,21 @@ struct mail {
 	uint8_t pad7[0x4000 - 0x3480 - sizeof(struct mail_game)];
 	// 0x4000 the Link's own texts in the language of lang (ui.h: ui_tr), when it is not English or Portuguese
 	uint8_t tr[MAIL_TR];
+	// 0x8000 per game of the SAROO's list, a favourite: bit (i & 7) of fav[i / 8]
+	uint8_t fav[MAIL_GAMES / 8];
+	uint8_t pad8[0x8200 - 0x8100];
+	// 0x8200 REQ_PLAYED's answer
+	uint32_t nplayed;
+	struct mail_played played[MAIL_PLAYED];
+	uint8_t pad9[0x8800 - 0x8204 - MAIL_PLAYED * sizeof(struct mail_played)];
+	// 0x8800 REQ_CHEATS' answer: the game (its place), CHEATS_*, the names
+	uint32_t cheats_index, cheats_state, ncheats;
+	struct mail_cheat cheats[MAIL_CHEATS];
+	uint8_t pad10[0x9000 - 0x880C - MAIL_CHEATS * sizeof(struct mail_cheat)];
+	// 0x9000 REQ_ABOUT's answer: the game (its place), ABOUT_*, the page's title and its first lines
+	uint32_t about_index, about_state;
+	char about_title[64], about_text[MAIL_ABOUT];
+	uint8_t pad11[0xA000 - 0x9048 - MAIL_ABOUT];
 };
 
 #define MAIL_OFF(field) ((uint32_t)__builtin_offsetof(struct mail, field))
@@ -106,3 +131,8 @@ _Static_assert(__builtin_offsetof(struct mail, card_known) == 0x3400, "mail layo
 _Static_assert(__builtin_offsetof(struct mail, game) == 0x3480, "mail layout");
 _Static_assert(__builtin_offsetof(struct mail, tr) == 0x4000, "mail layout");
 _Static_assert(__builtin_offsetof(struct mail, lang) == 0x9C, "mail layout");
+_Static_assert(__builtin_offsetof(struct mail, fav) == 0x8000, "mail layout");
+_Static_assert(__builtin_offsetof(struct mail, nplayed) == 0x8200, "mail layout");
+_Static_assert(__builtin_offsetof(struct mail, cheats_index) == 0x8800, "mail layout");
+_Static_assert(__builtin_offsetof(struct mail, about_index) == 0x9000, "mail layout");
+_Static_assert(sizeof(struct mail) == 0xA000, "mail layout");

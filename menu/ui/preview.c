@@ -119,6 +119,15 @@ int main(int argc, char **argv)
 		.link = 1, .version = "0.2.0", .ssid = "Casa", .ip = "192.168.1.50", .clock = "14:32", .ra_user = "someone",
 		.rssi = -52, .ra_points = 1234, .ra_games = 19, .games_total = 35, .lang_name = lang_names[lang],
 		.game_known = 1, .game_exmem = 2, .game_cover = 1, .game_name = "X-Men vs. Street Fighter", .game_gid = "T-1226G   V1.002", .card_known = 1, .card = {1, 1, 1, 2}, .drive_state = 2, .drive_code = "FTZ-SQQ-WKQF", .drive_account = "someone@gmail.com", .drive_last = "14/12 15:04 UTC", .drive_copies = 7, .drive_saves = 6, .drive_busy = "",
+		.game_fav = 1, .game_secs = 11100, .game_cheats = 5, .game_on = 2, .game_last = "15/12/2026",
+		.played = {{"Daytona USA", "15/12/2026", 11100, 1}, {"Panzer Dragoon Saga", "14/12/2026", 46800, 1}, {"Guardian Heroes", "15/12/2026", 1500, 0},
+		           {"NiGHTS into Dreams...", "13/12/2026", 3720, 0}, {"Sega Rally Championship", "11/12/2026", 600, 0}}, .nplayed = 5,
+		.cheats = {{"Infinite Time", 1}, {"Always Place 1st", 0}, {"Max Speed", 1}, {"Unlock All Cars", 0}, {"Unlock Horse", 0}}, .ncheats = 5, .cheats_state = 1,
+		.about_state = 1, .about_title = "Daytona USA",
+		.about_text = "Daytona USA is a 1994 racing arcade game developed by Sega AM2 and published by Sega. It was released for the "
+		              "Sega Saturn in 1995. It is set on the fictional Daytona International Speedway and other tracks, and is "
+		              "known for its fast pace, its music, and the linked cabinets of up to eight players.\nThe Saturn version "
+		              "was rushed for the console's American launch, with a lower frame rate and pop-in, yet it sold well.",
 		.nets = {{"Casa", 4, 1}, {"Casa_5G", 3, 1}, {"Vizinho", 2, 1}, {"Café Wi-Fi", 2, 0}, {"Escritório", 1, 1}}, .nnets = 5,
 		.field_label = T("Password for Casa", "Senha de Casa"), .field = "********", .key_row = 1, .key_col = 4,
 		.saves = {{"DAYTONA", 2, "14/12 10:12"}, {"GUARDIAN", 4, "13/12 22:40"}, {"NIGHTS", 3, "13/12 21:05"},
@@ -133,25 +142,34 @@ int main(int argc, char **argv)
 	struct ui_hint game_hints[4] = {{H_A, 0, T("Play", "Jogar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Page", "Página")}, {H_KEY, "X", T("Options", "Opções")}};
 	struct ui_hint link_hints[4] = {{H_A, 0, T("Change", "Trocar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}};  // Settings'
 	struct ui_hint key_hints[4] = {{H_A, 0, T("Type", "Digitar")}, {H_B, 0, T("Delete", "Apagar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "START", "OK"}};
-	static const char *const names[UI_SCREENS] = {"0-menu", "1-games", "2-link", "3-wifi", "4-retroachievements", "5-saves", "6-keyboard", "7-settings", "8-drive", "9-game"};
+	static const char *const names[UI_SCREENS] = {"0-menu", "1-games", "2-link", "3-wifi", "4-retroachievements", "5-saves", "6-keyboard", "7-settings", "8-drive", "9-game", "10-played", "11-cheats", "12-about"};
 	for (int s = 0; s < UI_SCREENS; s++) {
 		char path[512];
 		memset(fb, 0, sizeof fb);
 		st.cur = 0;
 		if (s == UI_LIST) {
 			st.title = "SAROO", st.right = "v0.9", st.icon = S_CART, st.n = 5;
-			for (int i = 0; i < 5; i++) st.items[i] = pt ? main_pt[i] : main_en[i], st.marks[i] = 0;
+			for (int i = 0; i < 5; i++) st.items[i] = pt ? main_pt[i] : main_en[i], st.marks[i] = 0, st.stars[i] = 0;
 			memcpy(st.hints, list_hints, sizeof st.hints);
 		} else if (s == UI_GAMES) {
 			st.title = T("Games on the card", "Jogos no cartão"), st.right = "1/4", st.icon = S_DISC, st.n = 8;
 			st.serial = "MK-81005", st.achievements = 12, st.cover = 1;
-			for (int i = 0; i < 8; i++) st.items[i] = games[i], st.marks[i] = i == 4 ? 1 : 2;
+			for (int i = 0; i < 8; i++) st.items[i] = games[i], st.marks[i] = i == 4 ? 1 : 2, st.stars[i] = i == 0 || i == 3;
 			memcpy(st.hints, game_hints, sizeof st.hints);
 		} else if (s == UI_SAVES) {
 			struct ui_hint h[4] = {{H_A, 0, T("Back up", "Copiar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}, {H_KEY, "X", T("Delete", "Apagar")}};
 			memcpy(st.hints, h, sizeof st.hints);
 		} else if (s == UI_GAME) {
 			struct ui_hint h[4] = {{H_A, 0, T("Change", "Trocar")}, {H_C, 0, T("Back", "Voltar")}};
+			memcpy(st.hints, h, sizeof st.hints);
+		} else if (s == UI_PLAYED) {
+			struct ui_hint h[4] = {{H_A, 0, T("Play", "Jogar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}};
+			memcpy(st.hints, h, sizeof st.hints);
+		} else if (s == UI_CHEATS) {
+			struct ui_hint h[4] = {{H_A, 0, T("On/off", "Liga/desliga")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "X", T("Look up", "Procurar")}};
+			memcpy(st.hints, h, sizeof st.hints);
+		} else if (s == UI_ABOUT) {
+			struct ui_hint h[4] = {{H_C, 0, T("Back", "Voltar")}, {H_KEY, "UP DOWN", T("Scroll", "Rolar")}};
 			memcpy(st.hints, h, sizeof st.hints);
 		} else if (s == UI_DRIVE) {
 			struct ui_hint h[4] = {{H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}};
@@ -170,12 +188,31 @@ int main(int argc, char **argv)
 		}
 		snprintf(path, sizeof path, "%s/%s.png", dir, names[s]);
 		png(path);
-		if (s == UI_GAME) {  // and on the cover's row
-			st.cur = 1;
+		if (s == UI_GAME) {  // and on the cover's row, and on the cheats'
+			st.cur = 2;
 			memset(fb, 0, sizeof fb);
 			ui_draw(s, &st);
 			snprintf(path, sizeof path, "%s/9-game-cover.png", dir);
 			png(path);
+			st.cur = 3;
+			memset(fb, 0, sizeof fb);
+			ui_draw(s, &st);
+			snprintf(path, sizeof path, "%s/9-game-cheats.png", dir);
+			png(path);
+		}
+		if (s == UI_CHEATS) {  // none kept yet, and lists found
+			static const struct ui_cheat found[] = {{"Daytona USA (Europe)", 0}, {"Daytona USA (Japan)", 0}, {"Daytona USA (USA)", 0}};
+			struct ui_cheat kept[UI_CHEATS_N];
+			memcpy(kept, st.cheats, sizeof kept);
+			st.cheats_state = 0;
+			memset(fb, 0, sizeof fb), ui_draw(s, &st);
+			snprintf(path, sizeof path, "%s/11-cheats-none.png", dir), png(path);
+			st.cheats_state = 2, st.ncheats = 3, st.cur = 2;
+			memcpy(st.cheats, found, sizeof found);
+			memset(fb, 0, sizeof fb), ui_draw(s, &st);
+			snprintf(path, sizeof path, "%s/11-cheats-found.png", dir), png(path);
+			st.cheats_state = 1, st.ncheats = 5;
+			memcpy(st.cheats, kept, sizeof kept);
 		}
 		if (s == UI_LINK) {  // and with a newer firmware out, and on automatic
 			char out[160];
@@ -236,7 +273,7 @@ int main(int argc, char **argv)
 			st.cur = s;
 			if (!s) {
 				st.title = "SAROO", st.right = "v0.9", st.icon = S_CART, st.n = 5;
-				for (int i = 0; i < 5; i++) st.items[i] = pt ? main_pt[i] : main_en[i], st.marks[i] = 0;
+				for (int i = 0; i < 5; i++) st.items[i] = pt ? main_pt[i] : main_en[i], st.marks[i] = 0, st.stars[i] = 0;
 				memcpy(st.hints, list_hints, sizeof st.hints);
 			} else memcpy(st.hints, link_hints, sizeof st.hints);
 			memset(fb, 0, sizeof fb);

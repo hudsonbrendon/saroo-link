@@ -1,9 +1,13 @@
 // Time played, the last start and the favourites, per game (played_text.h).
 #pragma once
 #include <Arduino.h>
+#include "played_text.h"
 
 void played_begin();
 void played_start(const String &md5);  // a game started (ra.cpp: its header's MD5)
 void played_tick(bool playing);        // every couple of seconds (main.cpp): adds the time while a game runs
 bool played_fav(const String &md5, bool on);
 String played_json();
+Played played_get(const String &md5);
+PlayedMap played_all();
+uint32_t played_changes();  // goes up when a favourite changes (menu_link.cpp: the TV's stars)

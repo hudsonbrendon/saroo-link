@@ -1177,7 +1177,10 @@ $("g-cheats-find").onclick = async () => {
   try {
     cht_names = cht_names || (await (await ask("https://api.github.com/repos/" + CHT + "/contents/" + CHT_DIR)).json()).map(f => f.name);
   } catch (e) { return $("g-cheats-note").textContent = t("cheats-offline"); }
-  const want = cht_words(sheet_game.name), hits = cht_names.filter(n => cht_words(n) && (cht_words(n).includes(want) || want.includes(cht_words(n))));
+  const want = " " + cht_words(sheet_game.name) + " ", hits = cht_names.filter(n => {  // whole words: "D" is not Daytona USA's
+    const w = " " + cht_words(n) + " ";
+    return w.trim() && (w.includes(want) || want.includes(w));
+  });
   const pick = $("g-cheats-from");
   pick.textContent = "";
   for (const n of ["", ...hits]) pick.add(new Option(n ? n.replace(/\.cht$/, "") : "-", n));

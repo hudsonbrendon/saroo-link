@@ -41,22 +41,29 @@ int ui_wide(int x, int y, int ucs, int c, int draw);
 // Text cut to fit max_w, ending in "..." when it does not.
 int ui_text_fit(int x, int y, const char *s, int c, int max_w);
 void ui_text_right(int right, int y, const char *s, int c);
+// Text in lines at most w wide, broken at spaces (inside a word too long for a line, and in Chinese and Japanese,
+// which have none, anywhere) and at newlines: lines skip to skip + rows - 1 drawn, lh apart. Returns how many in all.
+int ui_wrap(int x, int y, int w, int lh, const char *s, int c, int skip, int rows);
 void ui_qr(int x, int y, const unsigned char *m, int n, int scale);  // m: n*n, 1 = dark
 
 // What the screens show. The menu fills it from its own menus and from the Link.
 #define UI_ROWS 8
-enum { UI_LIST, UI_GAMES, UI_LINK, UI_WIFI, UI_RA, UI_SAVES, UI_KEYBOARD, UI_SETTINGS, UI_DRIVE, UI_GAME, UI_SCREENS };
+enum { UI_LIST, UI_GAMES, UI_LINK, UI_WIFI, UI_RA, UI_SAVES, UI_KEYBOARD, UI_SETTINGS, UI_DRIVE, UI_GAME, UI_PLAYED, UI_CHEATS, UI_ABOUT, UI_SCREENS };
 enum { H_A = 1, H_B, H_C, H_KEY };  // a footer hint: one of the pad's buttons, or a key with its name (START, L/R)
 struct ui_hint { int button; const char *key, *text; };
 struct ui_net { const char *ssid; int level; int lock; };
 struct ui_save { const char *name; int blocks; const char *when; };
+struct ui_played { const char *name, *last; int secs, fav; };
+struct ui_cheat { const char *name; int on; };
+#define UI_PLAYED_N 10
+#define UI_CHEATS_N 24
 struct ui_state {
 	int link;                 // the Link answers in the mailbox
 	const char *version, *ssid, *ip, *clock, *ra_user;
 	int rssi, ra_points, ra_games, games_total;
 	// lists (the SAROO's menus, the games)
 	const char *title, *right, *note; int icon;  // note: a small line at the panel's foot (the versions)
-	const char *items[UI_ROWS]; int marks[UI_ROWS]; int n, cur;  // marks: 0 none, 1 disc, 2 trophy
+	const char *items[UI_ROWS]; int marks[UI_ROWS], stars[UI_ROWS]; int n, cur;  // marks: 0 none, 1 disc, 2 trophy; stars: a favourite
 	const char *serial; int achievements; int cover;  // the selected game; cover: the MCU sent its picture
 	struct ui_net nets[8]; int nnets;
 	const char *field_label, *field; int key_row, key_col, shift;
@@ -68,6 +75,11 @@ struct ui_state {
 	int update;               // 1: a newer one is installed by itself, 2: latest is newer than version
 	// Google Drive: state as link_mail.h's DRIVE_*; code while one waits to be typed (the QR is the page's)
 	int game_known, game_exmem, game_cover; const char *game_name, *game_gid;  // UI_GAME: one game's options
+	int game_fav, game_secs, game_cheats, game_on; const char *game_last;   // time played, last start ("" never), cheats kept, on
+	int top;  // the first row on the screen of a list longer than it (UI_PLAYED, UI_CHEATS), the first line (UI_ABOUT)
+	struct ui_played played[UI_PLAYED_N]; int nplayed;
+	struct ui_cheat cheats[UI_CHEATS_N]; int ncheats, cheats_state;  // link_mail.h's CHEATS_*
+	int about_state; const char *about_title, *about_text;            // link_mail.h's ABOUT_*
 	int card_known, card[8];  // the card's settings (link_mail.h: SET_*); known: the Link has read them
 	const char *theme_name;
 	int drive_state, drive_copies, drive_saves; const char *drive_code, *drive_account, *drive_last, *drive_busy, *drive_error;

@@ -53,10 +53,12 @@ Each line says how far it was checked.
   Google Drive (narrowest permission, only the files the Link made).
 - **The card's files and settings** from the browser: list, upload, download, delete (the SAROO's own files are
   refused), `saroocfg.txt`, the menu's background and music. Checked on the real card through the board.
-- **The Link's own menu on the Saturn** (`menu/`): the SAROO's menu with a new look and six screens of the Link in
-  it, with the pad. Wi-Fi (pick a network, type its password), RetroAchievements (sign in by QR or on the TV), the
+- **The Link's own menu on the Saturn** (`menu/`): the SAROO's menu with a new look and seven screens of the Link in
+  it, with the pad. Played lately (favourites first, the time of each, A starts one), Wi-Fi (pick a network, type its password), RetroAchievements (sign in by QR or on the TV), the
   saves on the card (back up, delete), Google Drive, settings (language, themes, the order of the games, the menu's
-  music and picture), the Link's state and its firmware update. A game's options and cover from the list. Its texts
+  music and picture), the Link's state and its firmware update. X on a game of the list: a favourite (a star in the list), the time
+  played and its last start, its expansion RAM, its cover, its cheats (switched on and off, or looked up in
+  libretro-database's lists and picked by region) and what it is (Wikipedia's summary, a page at a time). Its texts
   in the SAROO's 14 languages (12 of them translated by a machine, nobody native read them). Built from the SAROO's
   source (GPL-3.0-only since 594a15e) fetched at build time and patched, and GPL-3.0-only itself (`menu/LICENSE`):
   each release has it, `saroo-link-menu-<version>.bin`. **In use on the test console since 15/12/2026.** Without it
@@ -65,11 +67,12 @@ Each line says how far it was checked.
   page) and the menu sets the console's clock with it (SMPC SETTIME) when it starts.
 - **Cheats** (`ss-agent/agent.S`, `firmware/src/cheats.cpp`): Action Replay codes per game on its sheet in the
   page, a tick per cheat, written by the agent into the game's work RAM every frame from its start; the lists of
-  libretro-database can be looked up from the page. Achievements wait while cheats are on. **Seen on the console
+  libretro-database can be looked up from the page or the TV. Achievements wait while cheats are on. **Seen on the console
   with Daytona USA (15/12/2026): the code's value in the game's memory every frame, gone when switched off.**
 - **Time played, favourites, played lately**: the Link counts the time each game runs (seen: 80 s of Daytona USA)
-  and remembers its last start; the page shows them with a star per game.
-- **What the game is**: its sheet on the page has Wikipedia's summary and picture of it.
+  and remembers its last start; the page shows them with a star per game, and so does the TV (its Played tab).
+- **What the game is**: its sheet on the page has Wikipedia's summary and picture of it; the TV has the summary
+  (in the TV's language when its Wikipedia has the game, else in English; kept on the Link after the first look).
 - **Saves from emulators**: "+ .BUP" also takes an emulator's backup memory (Mednafen and Beetle Saturn's `.bkr`,
   Yabause and Kronos's `bkram.bin`, a backup cartridge's `.bcr`); every save in it goes in as a `.BUP`. Checked on a
   computer, not yet with a real emulator's file.
@@ -111,7 +114,7 @@ with its achievements and the last unlock, the games on the card, the account, s
 | `GET /api/saves`, `/api/saves/bup`, `POST /api/saves/upload`, `/delete`, `/restore` | saves |
 | `GET /api/ls`, `ANY /card/*`, `GET`/`PUT /api/config` | the card's files and `saroocfg.txt` |
 | `POST /wifi`, `/mqtt`, `/netlink`, `/saves` | settings |
-| `GET /api/update`, `POST /update` | the Link's firmware: `action=check`, `install` (`url=` for a file elsewhere), `auto&value=1`, `try` (downloads, installs nothing) |
+| `GET /api/update`, `POST /update` | the Link's firmware: `action=check`, `install` (`url=` for a file elsewhere), `auto&value=1`, `try` (downloads, installs nothing), `menu` (this version's menu onto the card again; `url=` for one built by hand) |
 
 The page has no password and HTTP is not encrypted: keep it on a network you trust.
 

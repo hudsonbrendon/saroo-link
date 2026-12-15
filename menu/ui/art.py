@@ -45,6 +45,11 @@ def lock8():
                  {"o": P.INK, "Y": "#a9a9bb", "S": P.K0})
 
 
+def star8():
+    return small(["....o....", "...oYo...", "ooooYoooo", "oYYYYYYDo", ".oYYYYDo.", ".oYYoYDo.", "oYDo.oYDo", "ooo...ooo"],
+                 {"o": P.INK, "Y": P.GOLD, "D": P.GOLD2})
+
+
 def bars(level):
     """Wi-Fi signal, 0 to 4 bars, 11 by 9."""
     a = P.Art(11, 9)
@@ -84,7 +89,7 @@ def wordmark():
 SPRITES = {
     "wordmark": wordmark, "logo": P.logo, "a": lambda: P.button("a"), "b": lambda: P.button("b"), "c": lambda: P.button("c"),
     "trophy": P.icon_trophy, "disc": P.icon_disc, "cart": P.icon_cart, "system": P.icon_console, "save": P.icon_save,
-    "net": P.icon_net, "trophy8": trophy8, "disc8": disc8, "lock8": lock8, "arrow": arrow,
+    "net": P.icon_net, "trophy8": trophy8, "disc8": disc8, "lock8": lock8, "arrow": arrow, "star8": star8,
     "bars0": lambda: bars(0), "bars1": lambda: bars(1), "bars2": lambda: bars(2), "bars3": lambda: bars(3), "bars4": lambda: bars(4),
 }
 
