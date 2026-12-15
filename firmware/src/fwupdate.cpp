@@ -21,6 +21,7 @@ static const char *const REPO = "https://github.com/99retro/saroo-link";
 static SemaphoreHandle_t lock;
 static String latest, state, from;  // behind the lock. from: a firmware from somewhere else, asked for on the page
 static volatile bool automatic, want_look, want_install, want_try, installed, want_menu;
+static String menu_url;  // a menu asked for by its address (POST /update action=menu url=), "" this version's release
 static volatile uint32_t looks;
 
 static void say(const String &text) {
@@ -188,7 +189,7 @@ static void menu_turn() {
     prefs.end();
     if (there == LINK_VERSION) return;
     tries++, next = millis() + 600000;
-    String url = String(REPO) + "/releases/download/v" + LINK_VERSION + "/saroo-link-menu-" + LINK_VERSION + ".bin";
+    String url = menu_url.length() ? menu_url : String(REPO) + "/releases/download/v" + LINK_VERSION + "/saroo-link-menu-" + LINK_VERSION + ".bin";
     Held h = {(uint8_t *)heap_caps_malloc(1 << 20, MALLOC_CAP_SPIRAM), 0, 1 << 20};
     if (!h.data) return;
     char name[64];
@@ -211,7 +212,8 @@ static void menu_turn() {
     if (!menu) {
         logf("update: no menu %s for the card (error %d, status %d, %u bytes)", LINK_VERSION, (int)err, status, (unsigned)h.got);
     } else {
-        say(String("menu ") + LINK_VERSION + ": onto the card");
+        String what = menu_url.length() ? "menu from " + menu_url : String("menu ") + LINK_VERSION;
+        say(what + ": onto the card");
         int e = card_replace("/SAROO/ssfirm.bin", h.data, h.got);
         if (!e) {
             prefs.begin("update");
@@ -219,8 +221,8 @@ static void menu_turn() {
             prefs.end();
             tries = 3;
         }
-        say(e ? String("menu ") + LINK_VERSION + ": not put on the card (error " + e + "), the one there stays" :
-                String("menu ") + LINK_VERSION + " on the card: it starts the next time the console is switched on");
+        say(e ? what + ": not put on the card (error " + e + "), the one there stays" :
+                what + " on the card: it starts the next time the console is switched on");
     }
     free(h.data);
 }
@@ -294,7 +296,8 @@ void update_web(WebServer &web) {
         else if (action == "install") update_install(web.arg("url"));
         else if (action == "try") want_try = true;
         else if (action == "auto") update_automatic(web.arg("value").toInt());
-        else if (action == "menu") {  // the menu of this version onto the card again
+        else if (action == "menu") {  // the menu of this version onto the card again, or the one at url (one built by hand)
+            menu_url = web.arg("url");
             Preferences prefs;
             prefs.begin("update");
             prefs.remove("menu");
