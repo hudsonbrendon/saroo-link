@@ -2,8 +2,9 @@
 // menu/Makefile; none of its code is kept here). What it adds:
 //   - the SAROO's lists (main menu, categories, games) drawn in the Link's look (menu/ui), with the game's cover
 //     and its RetroAchievements beside the list;
-//   - the Link's screens behind START: status and a QR of the web page, Wi-Fi (scan, password on the TV),
-//     RetroAchievements (login on the TV, logout), the card's saves (copied to the Link);
+//   - the Link's screens, rows of the SAROO's own boot menu (a second column): status and a QR of the web page,
+//     Wi-Fi (scan, password on the TV), RetroAchievements (login on the TV, logout), the card's saves, the Drive,
+//     what was played, Settings;
 //   - what the Link used to patch into ssfirm v0.9 behind its back, done here instead: the agent at game start
 //     (RetroAchievements, pop-ups), the Link's buttons and reset in the menu (control.S's place), a game started
 //     by name from the web page.
@@ -47,6 +48,7 @@ static struct mail *const mb = (struct mail *)MAIL_SS;
 
 static struct ui_state st;
 _Static_assert(SETS <= sizeof st.card / sizeof *st.card, "ui_state.card holds every setting");
+static int link_first;      // main_menu's first row of the Link's (0: not added yet)
 static int screen = -1;     // on the TV: UI_LIST or UI_GAMES (a menu), or one of the Link's screens
 static MENU_DESC *shown;    // the menu on the TV
 static int first;           // the menu's first row on the TV (a list longer than the screen)
@@ -62,6 +64,7 @@ static int texts, lang_wait;         // texts: the language of the Link's texts 
 static u16 layers = 0x0003;          // BGON as gif_timer left it (the register does not read back)
 
 #define T(en, pt) ((char *)ui_tr(en, pt))  // the SAROO's snprintf takes its text without const
+#define TR2(en, pt) {en, pt}  // a text in a table (menu/tr/build.py reads these and T)
 
 static void copy(char *d, const char *s, int n)
 {
@@ -368,6 +371,8 @@ static void fill_menu(MENU_DESC *m)
 	if (m->current < first) first = m->current;
 	if (m->current >= first + UI_ROWS) first = m->current - UI_ROWS + 1;
 	st.n = m->num - first < UI_ROWS ? m->num - first : UI_ROWS;
+	st.split = 0;
+	if (m == &main_menu && link_first) first = 0, st.n = m->num, st.split = link_first;  // every row, the Link's beside
 	st.cur = m->current - first;
 	for (int i = 0; i < st.n; i++) {
 		const char *item = m->items[first + i];
@@ -386,19 +391,23 @@ static void fill_menu(MENU_DESC *m)
 	for (int i = 0; i < 4; i++) st.hints[i].button = 0;
 	if (m == &main_menu) {
 		hint(0, H_A, 0, "Enter", "Entrar");
-		hint(1, H_KEY, "START", "Link", "Link");
 	} else if (games) {
 		hint(0, H_A, 0, "Play", "Jogar");
 		hint(1, H_C, 0, "Back", "Voltar");
 		hint(2, H_KEY, "L R", "Page", "Página");
-		hint(3, H_KEY, "X", "Options", "Opções");  // START still opens the Link
+		hint(3, H_KEY, "X", "Options", "Opções");
 	} else {
 		hint(0, H_A, 0, "Open", "Abrir");
 		hint(1, H_C, 0, "Back", "Voltar");
-		hint(2, H_KEY, "START", "Link", "Link");
 	}
 }
 
+// The Link's screens, rows of the boot menu after the SAROO's (link_first on; 0: not added yet).
+enum { TAB_LINK, TAB_PLAYED, TAB_WIFI, TAB_RA, TAB_SAVES, TAB_DRIVE, TAB_SETTINGS, TABS };
+static const char *const tab_name[TABS][2] = {TR2("Link", "Link"), TR2("Played", "Jogados"), TR2("Wi-Fi", "Wi-Fi"),
+                                              TR2("Trophies", "Conquistas"), TR2("Saves", "Saves"), TR2("Drive", "Drive"),
+                                              TR2("Settings", "Ajustes")};
+static const int tab_row[TABS] = {TAB_SETTINGS, TAB_DRIVE, TAB_SAVES, TAB_RA, TAB_WIFI, TAB_PLAYED, TAB_LINK};  // their order there
 // main_menu's texts in the language now in use (menu_init made them in the one before).
 static void retranslate(void)
 {
@@ -406,7 +415,18 @@ static void retranslate(void)
 	built_lang = lang_id;
 	copy(main_menu.title, TT((char *)"SAROO Boot Menu"), sizeof main_menu.title);
 	for (int i = 0; i < menu_str_nr; i++) copy(main_menu.items[i], TT(menu_str[i]), sizeof main_menu.items[i]);
-	if (main_menu.num > menu_str_nr) copy(main_menu.items[update_index], TT(update_str), sizeof main_menu.items[0]);
+	if (link_first > menu_str_nr) copy(main_menu.items[update_index], TT(update_str), sizeof main_menu.items[0]);
+}
+
+// The Link's rows, added once menu_init has made the menu (again), in the Link's language of the moment.
+static void link_rows(void)
+{
+	if (main_menu.num <= menu_str_nr + 1) {  // the SAROO's five, and its firmware update when the card has one
+		link_first = main_menu.num, built_lang = -1;
+		for (int i = 0; i < TABS; i++) add_menu_item(&main_menu, "");
+	}
+	retranslate();
+	for (int i = 0; i < TABS; i++) copy(main_menu.items[link_first + i], ui_tr(tab_name[tab_row[i]][0], tab_name[tab_row[i]][1]), sizeof main_menu.items[0]);
 }
 
 // A language chosen in Settings goes to the card, for the next power on.
@@ -455,7 +475,7 @@ static int apply(void)
 void draw_menu_frame(MENU_DESC *m)
 {
 	if (!inited) link_init();
-	if (m == &main_menu) retranslate();
+	if (m == &main_menu) link_rows();
 	else built_lang = -1;  // main_menu is made again (menu_init) or retranslated when it comes back
 	shown = m;
 	screen = m == &sel_menu && sel_mode == 0 ? UI_GAMES : UI_LIST;
@@ -571,7 +591,6 @@ static int keyboard(const char *label, char *out, int max, int secret)
 	}
 }
 
-enum { TAB_LINK, TAB_PLAYED, TAB_WIFI, TAB_RA, TAB_SAVES, TAB_DRIVE, TAB_SETTINGS, TABS };
 static const int tab_screen[TABS] = {UI_LINK, UI_PLAYED, UI_WIFI, UI_RA, UI_SAVES, UI_DRIVE, UI_SETTINGS};
 static const int tab_mail[TABS] = {SCREEN_MENU, SCREEN_MENU, SCREEN_WIFI, SCREEN_RA, SCREEN_SAVES, SCREEN_MENU, SCREEN_MENU};
 
@@ -647,8 +666,7 @@ static void fill_tab(int tab)
 	if (tab == TAB_DRIVE && drive_off) hint(0, H_A, 0, "Connect", "Conectar");
 	int first = tab == TAB_DRIVE && !drive_on && !drive_off ? 0 : 1;
 	hint(first, H_C, 0, "Back", "Voltar");
-	hint(first + 1, H_KEY, "L R", "Tab", "Aba");
-	if (tab == TAB_DRIVE && drive_on) hint(first + 2, H_KEY, "X", "Unlink", "Sair");
+	if (tab == TAB_DRIVE && drive_on) hint(first + 1, H_KEY, "X", "Unlink", "Sair");
 }
 
 static void enter_tab(int tab)
@@ -728,10 +746,10 @@ static void change(int row, int dir)
 	ask(REQ_SET, keys[set], v, T("Saving on the card...", "Salvando no cartão..."));
 }
 
-static void link_screens(void)
+static void link_screens(int tab)
 {
 	BGON = ui_sky_clear ? 0x0003 : 0x0001;  // a cover's layer off: inside its window it sits over everything
-	int tab = TAB_LINK, draw = 2, erase = 0, sure = 0;  // erase: the save (place + 1) X was pressed on once; sure: so was a sign out
+	int draw = 2, erase = 0, sure = 0;  // erase: the save (place + 1) X was pressed on once; sure: so was a sign out
 	st.status = 0;
 	pending = 0;
 	enter_tab(tab);
@@ -758,12 +776,7 @@ static void link_screens(void)
 			continue;
 		}
 		if (BUTTON_DOWN(c, PAD_C)) break;
-		if (BUTTON_DOWN(c, PAD_LT) || BUTTON_DOWN(c, PAD_RT)) {
-			tab = (tab + (BUTTON_DOWN(c, PAD_RT) ? 1 : TABS - 1)) % TABS;
-			st.status = 0, sure = 0;
-			enter_tab(tab);
-			draw = 2;
-		} else if (tab == TAB_SETTINGS && (BUTTON_DOWN(c, PAD_LEFT) || BUTTON_DOWN(c, PAD_RIGHT) || BUTTON_DOWN(c, PAD_A))) {
+		if (tab == TAB_SETTINGS && (BUTTON_DOWN(c, PAD_LEFT) || BUTTON_DOWN(c, PAD_RIGHT) || BUTTON_DOWN(c, PAD_A))) {
 			change(st.cur, BUTTON_DOWN(c, PAD_LEFT) ? -1 : 1);
 			draw = 1;  // its row; a new language's texts come from the Link a moment later (tick: texts)
 		} else if (BUTTON_DOWN(c, PAD_UP) || BUTTON_DOWN(c, PAD_DOWN)) {
@@ -976,17 +989,25 @@ static void game_options(MENU_DESC *m)
 	BGON = layers;
 }
 
-// menu_run's keys before the menu's own: START opens the Link's screens. True: the menu is to be drawn again.
+// menu_run's keys before the menu's own: X on a game, A on a Link's row, left and right between the boot menu's
+// columns. True: the menu is to be drawn again.
 int link_key(MENU_DESC *m, u32 ctrl)
 {
 	if (m == &sel_menu && screen == UI_GAMES && BUTTON_DOWN(ctrl, PAD_X) && m->num) {
 		game_options(m);
 		return 1;
 	}
-	if (m == &main_menu && BUTTON_DOWN(ctrl, PAD_LT)) return 1;  // the SAROO's L (next language, not saved): Settings does it
-	if (!BUTTON_DOWN(ctrl, PAD_START)) return 0;
-	link_screens();
-	return 1;
+	if (m != &main_menu) return 0;
+	if (BUTTON_DOWN(ctrl, PAD_LT)) return 1;  // the SAROO's L (next language, not saved): Settings does it
+	int at = m->current, n = m->num - link_first;
+	if (!link_first || n <= 0) return 0;
+	if (at >= link_first && BUTTON_DOWN(ctrl, PAD_A)) {
+		link_screens(tab_row[at - link_first]);
+		return 1;
+	}
+	if (at < link_first && BUTTON_DOWN(ctrl, PAD_RIGHT)) menu_update(m, link_first + (at < n ? at : n - 1));
+	if (at >= link_first && BUTTON_DOWN(ctrl, PAD_LEFT)) menu_update(m, at - link_first < link_first ? at - link_first : link_first - 1);
+	return 0;  // the SAROO's handle does nothing with left and right
 }
 
 // ---------------------------------------------------------------- text the Link's font does not have

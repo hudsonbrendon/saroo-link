@@ -256,7 +256,19 @@ diff --color -ru a/main.c b/main.c
 diff --color -ru a/main.h b/main.h
 --- a/main.h	2026-12-14 11:42:39
 +++ b/main.h	2026-12-14 11:42:39
-@@ -407,6 +407,17 @@
+@@ -393,7 +393,11 @@
+ /*****************************************************************************/
+ 
+ 
++#ifdef LINK_MENU
++#define MENU_ITEMS    16  // the boot menu: the SAROO's five or six and the Link's seven
++#else
+ #define MENU_ITEMS    12
++#endif
+ 
+ typedef struct menu_desc_t {
+ 	int num;
+@@ -407,6 +411,17 @@
  #define MENU_EXIT     99
  #define MENU_RESTART  98
  
