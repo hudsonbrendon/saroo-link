@@ -138,8 +138,8 @@ int main(int argc, char **argv)
 	                                    "Radiant Silvergun", "Sega Rally Championship", "Sonic R", "The King of Fighters '97", "Virtua Fighter 2"};
 	static const char *const main_pt[] = {"Escolher jogo", "Tocador de CD", "Rodar CD do drive", "Rodar binário", "Console serial"};
 	static const char *const main_en[] = {"Select game", "CD player", "Run CD from drive", "Run binary", "Serial console"};
-	const char *main_link[7] = {T("Link", "Link"), T("Wi-Fi", "Wi-Fi"), T("Saves", "Saves"), T("Drive", "Drive"),
-	                            T("Trophies", "Conquistas"), T("Played", "Jogados"), T("Settings", "Ajustes")};  // link_menu.c's tab_row
+	const char *main_link[7] = {T("Settings", "Ajustes"), T("Drive", "Drive"), T("Saves", "Saves"), T("Trophies", "Conquistas"),
+	                            T("Wi-Fi", "Wi-Fi"), T("Played", "Jogados"), T("Link", "Link")};  // link_menu.c's tab_row
 	struct ui_hint list_hints[4] = {{H_A, 0, T("Enter", "Entrar")}};
 	struct ui_hint game_hints[4] = {{H_A, 0, T("Play", "Jogar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Page", "Página")}, {H_KEY, "X", T("Options", "Opções")}};
 	struct ui_hint link_hints[4] = {{H_A, 0, T("Change", "Trocar")}, {H_C, 0, T("Back", "Voltar")}};  // Settings'
