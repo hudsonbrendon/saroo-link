@@ -52,7 +52,7 @@ def presence(now, t, started, clock=None):
     seen here, for a Link that does not know the time."""
     clock = clock or time.time()
     if now.get("where") == "menu":
-        return {"type": 0, "details": t["menu"], "state": t["picking"], "assets": {"large_image": ICON, "large_text": t["small"]},
+        return {"type": 0, "status_display_type": 2, "details": t["menu"], "state": t["picking"], "assets": {"large_image": ICON, "large_text": t["small"]},
                 "buttons": [{"label": t["site"], "url": SITE}]}
     if now.get("where") != "game":
         return None
