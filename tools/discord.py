@@ -17,7 +17,7 @@ Discord closed: nothing shows, and it waits for them.
 
 Nothing to sign in to: Discord's open app is who it shows the game for. Only the standard library.
 """
-import argparse, json, locale, os, platform, shutil, socket, struct, sys, time, urllib.parse, urllib.request, uuid
+import argparse, json, locale, os, platform, plistlib, shlex, shutil, socket, struct, sys, time, urllib.parse, urllib.request, uuid
 from pathlib import Path
 
 CLIENT_ID = "1582898179614048408"  # the "SAROO Link" application on Discord (its name and icon; no secret)
@@ -208,12 +208,14 @@ def ask(link):
 
 def run(link, t, webhook=None):
     discord, shown, started, last_md5, away_since, plain = Discord(CLIENT_ID), "", time.time(), "", None, False
-    before, session = {}, None
+    before, session, failed = {}, None, ""
     while True:
         try:
             now = ask(link)
             away_since = None
-        except (OSError, ValueError):
+        except (OSError, ValueError) as e:
+            if not away_since:
+                print(time.strftime("%H:%M:%S"), "the Link:", e, flush=True)
             now = {"where": "off"}
             away_since = away_since or time.time()
             if time.time() - away_since < 30:  # the Link restarting (an update): what is shown stays a little
@@ -241,7 +243,7 @@ def run(link, t, webhook=None):
                 if not discord.sock and not discord.pipe and not discord.open():
                     raise OSError("Discord is not open")
                 discord.activity(activity)
-                shown = wanted
+                shown, failed = wanted, ""
                 print(time.strftime("%H:%M:%S"), activity and f"{activity['details']} · {activity['state']}" or "(nothing)", flush=True)
             except ValueError as e:  # an older Discord that does not know status_display_type: without it
                 if not plain and activity and "status_display_type" in activity:
@@ -249,7 +251,10 @@ def run(link, t, webhook=None):
                     continue
                 print("Discord refused it:", e, flush=True)
                 shown = wanted
-            except OSError:
+            except OSError as e:
+                if str(e) != failed:
+                    failed = str(e)
+                    print(time.strftime("%H:%M:%S"), "Discord:", e, flush=True)
                 discord.close()
                 shown = ""
                 time.sleep(15)  # Discord closed: look again in a while
@@ -271,13 +276,17 @@ def install(link, lang, webhook, undo):
         if undo:
             plist.unlink(missing_ok=True)
             return print("removed:", plist)
-        items = "".join(f"<string>{a}</string>" for a in args)
-        log = Path.home() / "Library/Logs/saroo-discord.log"
-        plist.write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
-                         f'"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>Label</key>'
-                         f'<string>io.github.99retro.saroo-discord</string><key>ProgramArguments</key><array>{items}</array>'
-                         f'<key>RunAtLoad</key><true/><key>KeepAlive</key><true/><key>StandardOutPath</key><string>{log}</string>'
-                         f'<key>StandardErrorPath</key><string>{log}</string></dict></plist>\n')
+        # macOS keeps the home network from a python that launchd started (Local Network privacy: "No route to host"),
+        # not from its own curl under its own sh: that one fetches /api/now into a folder, the python reads it there
+        cache = Path.home() / "Library/Caches/saroo-link/api"
+        now, part, q = cache / "now", cache / "now.part", shlex.quote
+        args[args.index(link)] = cache.parent.as_uri()
+        script = (f"mkdir -p {q(str(cache))}; while :; do /usr/bin/curl -4sfm 4 {q(link + '/api/now')} -o {q(str(part))} && "
+                  f"mv {q(str(part))} {q(str(now))} || rm -f {q(str(now))}; sleep 5; done & " + " ".join(map(q, args)))
+        log = str(Path.home() / "Library/Logs/saroo-discord.log")
+        with plist.open("wb") as f:
+            plistlib.dump({"Label": "io.github.99retro.saroo-discord", "ProgramArguments": ["/bin/sh", "-c", script],
+                           "RunAtLoad": True, "KeepAlive": True, "StandardOutPath": log, "StandardErrorPath": log}, f)
         os.system(f"launchctl load '{plist}'")
         print("installed:", plist, "· log:", log)
     elif system == "Linux":
