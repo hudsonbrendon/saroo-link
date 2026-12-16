@@ -436,8 +436,9 @@ static void sheet_rows(const struct ui_state *st)
 		played_time(t, sizeof t, st->game_secs);
 		ui_text_fit(x, y, st->game_secs || (st->game_last && st->game_last[0]) ? t : T("never played", "nunca jogado"), P_SOFT, w - 40);
 	}
-	if (st->achievements) {
-		snprintf(t, sizeof t, "%d", st->achievements);
+	if (st->game_total || st->achievements) {  // unlocked of all once played with the Link, else how many there are
+		if (st->game_total) snprintf(t, sizeof t, "%d/%d", st->game_unlocked, st->game_total);
+		else snprintf(t, sizeof t, "%d", st->achievements);
 		ui_text_right(x + w, y, t, P_GOLD);
 		ui_sprite(S_TROPHY8, x + w - ui_text_w(t) - 12, y + 4);
 	}

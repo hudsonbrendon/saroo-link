@@ -1021,11 +1021,13 @@ static int game_sheet(int index)
 			snprintf(pos, sizeof pos, "%d/%d", index + 1, total);
 			snprintf(place, sizeof place, "%d", index);
 			st.game_name = name, st.sheet_pos = pos, st.top = 0, st.status = 0;
-			st.game_known = 0, st.game_gid = 0, st.game_last = 0;
+			st.game_known = 0, st.game_gid = 0, st.game_last = 0, st.game_unlocked = st.game_total = 0;
 			mark(index, &st.achievements);
 			st.about_state = ABOUT_ASKING, st.about_source = 0;
-			char txt[160];  // the card's text of the game, from the same place as its video
-			snprintf(txt, sizeof txt, "/SAROO/video/%s.txt", folder);
+			// the card's text of the game in the SAROO's language (tools/videos.py: ScreenScraper's), by its video
+			static const char *const site[] = {"zh", "en", "pt", "ja", "fr", "ru", "zh", "de", "es", "it", "pl", "sv", "el", "ro"};
+			char txt[160];
+			snprintf(txt, sizeof txt, "/SAROO/video/%s.%s.txt", folder, lang_id < (int)(sizeof site / sizeof *site) ? site[lang_id] : "en");
 			int n = read_file(txt, 0, 0x3FFF, TEXT_BUF);
 			if (n > 0) TEXT_BUF[n] = 0, st.about_text = TEXT_BUF, st.about_state = ABOUT_FOUND, st.about_source = "ScreenScraper", about = 2;
 			pending = 0;
@@ -1047,6 +1049,7 @@ static int game_sheet(int index)
 				st.game_known = 1;
 				st.game_gid = mb->game.gid;
 				st.game_secs = RD(game.secs);
+				st.game_unlocked = RD(game.unlocked), st.game_total = RD(game.total);
 				copy(last, mb->game.last, sizeof last);
 				st.game_last = last;
 			}

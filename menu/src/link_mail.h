@@ -50,7 +50,7 @@ struct mail_qr { uint32_t n; uint8_t m[MAIL_QR]; };                         // n
 // one in cover.bin.
 // fav: a favourite; secs: time played; last: when it last started ("" never, as the TV's language writes a date);
 // cheats: how many it has kept, on: how many of them are on.
-struct mail_game { uint32_t index, known, exmem, cover; char folder[64], gid[20]; uint32_t fav, secs, cheats, on; char last[16]; };
+struct mail_game { uint32_t index, known, exmem, cover; char folder[64], gid[20]; uint32_t fav, secs, cheats, on; char last[16]; uint32_t unlocked, total; };  // unlocked, total: its achievements, 0 0 not known
 struct mail_played { uint32_t index, fav, secs; char name[48], last[16]; };  // index: its place in the SAROO's list
 struct mail_cheat { char name[44]; uint32_t on; };
 struct mail_drive { uint32_t state, copies; char code[16], account[48], last[20], busy[12], error[48]; uint32_t saves; };  // saves: in the Link's copy of the card's save file

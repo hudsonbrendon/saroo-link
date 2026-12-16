@@ -405,6 +405,8 @@ static String game_request(const char *place, const char *what) {
     put32((uint8_t *)&g.secs, p.secs);
     put32((uint8_t *)&g.cheats, cheats.size());
     put32((uint8_t *)&g.on, on);
+    put32((uint8_t *)&g.unlocked, p.unlocked);
+    put32((uint8_t *)&g.total, p.total);
     put_text(g.last, when(p.last), sizeof g.last);
     strlcpy(g.folder, folder.c_str(), sizeof g.folder);
     strlcpy(g.gid, gid.c_str(), sizeof g.gid);
@@ -523,7 +525,7 @@ static String cheats_request(const char *place, const char *what) {
 }
 
 // What a game is: Wikipedia's summary, in the TV's language when its Wikipedia has the game, else in English; kept on
-// the Link's flash (/about/<md5>.<site>.txt: the title, a line, the text; nothing found: the file is empty).
+// the Link's flash (/wiki/<md5>.<site>.txt: the title, a line, the text; nothing found: the file is empty).
 static String about_request(const char *place) {
     uint32_t index = atoi(place);
     String folder = folder_at(index), md5, gid, title, text;
@@ -533,7 +535,13 @@ static String about_request(const char *place) {
     put32(head, index), put32(head + 4, ABOUT_ASKING);
     wr(OFF(about_index), head, 8);
     const char *site = about_site(tv_lang);
-    String path = "/about/" + md5 + "." + site + ".txt";
+    if (LittleFS.exists("/about")) {  // 0.3.1's, some of them the wrong page (a film, a band): found again
+        File dir = LittleFS.open("/about");
+        for (String name = dir.getNextFileName(); name.length(); name = dir.getNextFileName()) LittleFS.remove(name);
+        dir.close();
+        LittleFS.rmdir("/about");
+    }
+    String path = "/wiki/" + md5 + "." + site + ".txt";
     File cached = LittleFS.open(path, "r");
     if (cached) {
         title = cached.readStringUntil('\n');
@@ -551,19 +559,36 @@ static String about_request(const char *place) {
             answered = true;
             for (const std::string &t : about_titles(body.c_str())) titles.push_back(t), sites.push_back(both[k]);
         }
-        std::string pick = about_pick(titles, folder.c_str());
-        size_t at = 0;
-        for (size_t i = 0; i < titles.size(); i++)
-            if (titles[i] == pick) at = i;
-        String body;
-        std::string extract;
-        size_t from = 0;
-        if (pick.size() && games_fetch(String("https://") + sites[at] + ".wikipedia.org/api/rest_v1/page/summary/" + about_path(pick).c_str(), body, wait) &&
-            about_field(body.c_str(), "extract", from, extract) && extract.size())
-            title = pick.c_str(), text = extract.c_str(), state = ABOUT_FOUND;
-        else if (!answered || pick.size()) state = ABOUT_OFFLINE;  // not cached: the next time asks again
+        // the candidates, best first (about_order), three at most: the first whose summary is a game's (about_fits).
+        // One found in English only goes first to its page in the TV's language (the search there may miss it).
+        bool asked = false;  // a summary asked and not had: nothing to keep, the next time asks again
+        std::vector<size_t> order = about_order(titles, folder.c_str());
+        for (size_t n = 0; n < order.size() && n < 3 && state != ABOUT_FOUND; n++) {
+            std::vector<std::pair<String, std::string>> pages = {{sites[order[n]], titles[order[n]]}};
+            String body;
+            if (strcmp(sites[order[n]], site) &&
+                games_fetch(String("https://en.wikipedia.org/w/api.php?action=query&prop=langlinks&format=json&formatversion=2&lllang=") + site +
+                                "&titles=" + url_part(titles[order[n]].c_str()),
+                            body, wait)) {
+                std::string there = about_langlink(body.c_str());
+                if (there.size()) pages.insert(pages.begin(), {site, there});
+            }
+            for (auto &page : pages) {
+                std::string extract;
+                size_t from = 0;
+                if (!games_fetch(String("https://") + page.first + ".wikipedia.org/api/rest_v1/page/summary/" + about_path(page.second).c_str(), body, wait)) {
+                    asked = true;
+                    continue;
+                }
+                if (about_fits(body.c_str()) && about_field(body.c_str(), "extract", from, extract) && extract.size()) {
+                    title = page.second.c_str(), text = extract.c_str(), state = ABOUT_FOUND;
+                    break;
+                }
+            }
+        }
+        if (state != ABOUT_FOUND && (!answered || asked)) state = ABOUT_OFFLINE;  // not cached: the next time asks again
         if (state != ABOUT_OFFLINE) {
-            LittleFS.mkdir("/about");
+            LittleFS.mkdir("/wiki");
             File f = LittleFS.open(path, "w");
             if (f) f.print(title + "\n" + text), f.close();
         }

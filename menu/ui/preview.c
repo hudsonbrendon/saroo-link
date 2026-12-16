@@ -169,7 +169,7 @@ int main(int argc, char **argv)
 		} else if (s == UI_SHEET) {
 			struct ui_hint h[4] = {{H_A, 0, T("Play", "Jogar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Game", "Jogo")}, {H_KEY, "X", T("Options", "Opções")}};
 			memcpy(st.hints, h, sizeof st.hints);
-			st.game_name = "Daytona USA", st.sheet_pos = "6/36", st.media = 2, st.game_known = 1, st.game_secs = 7860, st.achievements = 12, st.top = 0;
+			st.game_name = "Daytona USA", st.sheet_pos = "6/36", st.media = 2, st.game_known = 1, st.game_secs = 7860, st.achievements = 45, st.game_unlocked = 12, st.game_total = 45, st.top = 0;
 		} else if (s == UI_CHEATS) {
 			struct ui_hint h[4] = {{H_A, 0, T("On/off", "Liga/desliga")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "X", T("Look up", "Procurar")}};
 			memcpy(st.hints, h, sizeof st.hints);

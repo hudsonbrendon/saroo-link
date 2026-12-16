@@ -49,6 +49,17 @@ void played_tick(bool playing) {
     xSemaphoreGive(lock);
 }
 
+void played_ra(const String &md5, uint32_t unlocked, uint32_t total) {
+    if (!lock) return;
+    xSemaphoreTake(lock, portMAX_DELAY);
+    std::string key = md5.length() ? md5.c_str() : now_md5;
+    if (played_key(key) && (all[key].unlocked != unlocked || all[key].total != total)) {
+        all[key].unlocked = unlocked, all[key].total = total;
+        save();  // ponytail: once at the start and once an unlock, a few writes a session
+    }
+    xSemaphoreGive(lock);
+}
+
 bool played_fav(const String &md5, bool on) {
     if (!lock || !played_key(md5.c_str())) return false;
     xSemaphoreTake(lock, portMAX_DELAY);

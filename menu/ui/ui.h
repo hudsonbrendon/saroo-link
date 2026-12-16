@@ -75,7 +75,7 @@ struct ui_state {
 	int update;               // 1: a newer one is installed by itself, 2: latest is newer than version
 	// Google Drive: state as link_mail.h's DRIVE_*; code while one waits to be typed (the QR is the page's)
 	int game_known, game_exmem, game_cover; const char *game_name, *game_gid;  // UI_GAME: one game's options
-	int game_fav, game_secs, game_cheats, game_on; const char *game_last;   // time played, last start ("" never), cheats kept, on
+	int game_fav, game_secs, game_cheats, game_on, game_unlocked, game_total; const char *game_last;   // time played, last start ("" never), cheats kept, on
 	int top;  // the first row on the screen of a list longer than it (UI_PLAYED, UI_CHEATS), the first line (UI_ABOUT)
 	struct ui_played played[UI_PLAYED_N]; int nplayed;
 	struct ui_cheat cheats[UI_CHEATS_N]; int ncheats, cheats_state;  // link_mail.h's CHEATS_*

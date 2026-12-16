@@ -148,8 +148,8 @@ static void server_call(const rc_api_request_t *request, rc_client_server_callba
 }
 
 bool ra_http_get(const String &url, String &out) {
-    char agent[64];
-    snprintf(agent, sizeof agent, "SarooLink/%s (ESP32-S3; SAROO)", LINK_VERSION);
+    char agent[96];  // Wikipedia wants a way to reach whoever asks, or it soon answers 429
+    snprintf(agent, sizeof agent, "SarooLink/%s (https://github.com/99retro/saroo-link; ESP32-S3)", LINK_VERSION);
     Body body = {};
     esp_http_client_config_t config = {};
     config.url = url.c_str();
@@ -220,7 +220,11 @@ static void on_event(const rc_client_event_t *event, rc_client_t *) {
             pub.points += event->achievement->points;
             pub.unlocked++;
             pub.unlocks++;
-            xSemaphoreGive(state_lock);
+            {
+                uint32_t unlocked = pub.unlocked, total = pub.total;
+                xSemaphoreGive(state_lock);
+                played_ra("", unlocked, total);  // the TV's sheet of the game shows it
+            }
             logf("ra: UNLOCKED %s: %s", event->achievement->title, event->achievement->description);
             popup_show(String("CONQUISTA DESBLOQUEADA  +") + event->achievement->points, event->achievement->title,
                        event->achievement->description,
@@ -382,6 +386,7 @@ static bool start_game() {
     String title = pub.game;
     xSemaphoreGive(state_lock);
     game_loaded = true;
+    played_ra(md5.toString(), summary.num_unlocked_achievements, summary.num_promoted_achievements);
     make_list();
     set_status(title + ": " + summary.num_unlocked_achievements + "/" + summary.num_promoted_achievements + " achievements");
     return true;

@@ -1102,30 +1102,53 @@ function game_open(game) {
 }
 
 // ---- what the game is: Wikipedia's summary of it, in the page's language when that Wikipedia has it, read by
-// this browser. The page whose title is the game's name, else the first found with the name's first two words.
+// this browser. Picked as the TV picks it (firmware/src/about_text.h about_order, about_fits): the game's name, spaces
+// and a leading "the" aside, else one name starting with the other's when the shorter has three words; never a film,
+// a band or a list of that name. One found only in English goes to its page in the page's language when there is one.
 const wiki_found = {};
+const about_words = s => cht_words(s).replace(/^the /, "");
+const about_game = text => /game|jogo| jeu |spiel|juego|gioco| gra | joc |spel|saturn|игра|ゲーム|遊戲|游戏|παιχνίδι/.test(" " + text.toLowerCase() + " ");
+const about_other = title => { const m = title.match(/\(([^)]*)\)/); return !!m && !about_game(m[1]); };
+function about_order(hits, game) {
+  const g = about_words(game), key = s => about_words(s).replace(/ /g, "");
+  const near = h => { const w = about_words(h.title), [a, b] = w.length < g.length ? [w, g] : [g, w];
+    return a.split(" ").length >= 3 && b.startsWith(a + " ") && !/^(\d+|[ivx]+)$/.test(b.slice(a.length + 1).split(" ")[0]); };
+  const exact = hits.filter(h => !about_other(h.title) && key(h.title) == key(game));
+  return exact.concat(hits.filter(h => !about_other(h.title) && !exact.includes(h) && near(h)));
+}
+const about_fits = s => s.type != "disambiguation" && (!s.description || about_game(s.description)) && s.extract;
 async function about_show(game) {
   $("g-about").hidden = true;
-  const want = cht_words(game.name), start = want.split(" ").slice(0, 2).join(" ");
   const sites = [...new Set([lang, "en"])].map(l => "https://" + l + ".wikipedia.org");
-  let page = wiki_found[game.name];
+  const summary = async page => await (await fetch(page.site + "/api/rest_v1/page/summary/" + encodeURIComponent(page.title.replace(/ /g, "_")))).json();
+  let found = wiki_found[game.name];
   try {
-    if (!page) {
+    if (!found) {
       const hits = [];
       for (const site of sites) {
         const q = await (await fetch(site + "/w/api.php?action=query&list=search&srlimit=5&format=json&origin=*&srsearch=" + encodeURIComponent(game.name))).json();
         hits.push(...q.query.search.map(h => ({site, title: h.title})));
       }
-      const exact = hits.find(h => cht_words(h.title) == want), near = hits.find(h => cht_words(h.title).startsWith(start));
-      page = wiki_found[game.name] = exact || near || "none";
+      for (const hit of about_order(hits, game.name).slice(0, 3)) {  // the first whose summary is a game's
+        const pages = [hit];
+        if (hit.site != sites[0]) {  // found in English only: its page in the page's language first
+          const q = await (await fetch(hit.site + "/w/api.php?action=query&prop=langlinks&format=json&formatversion=2&origin=*&lllang=" + lang + "&titles=" + encodeURIComponent(hit.title))).json();
+          const there = ((q.query.pages[0] || {}).langlinks || [])[0];
+          if (there) pages.unshift({site: sites[0], title: there.title});
+        }
+        for (const page of pages) {
+          const s = await summary(page);
+          if (about_fits(s)) { found = s; break; }
+        }
+        if (found) break;
+      }
+      found = wiki_found[game.name] = found || "none";
     }
-    if (page == "none" || sheet_game != game) return;
-    const s = await (await fetch(page.site + "/api/rest_v1/page/summary/" + encodeURIComponent(page.title.replace(/ /g, "_")))).json();
-    if (sheet_game != game || !s.extract) return;
-    $("g-about-text").textContent = s.extract;
-    $("g-about-img").hidden = !s.thumbnail;
-    if (s.thumbnail) $("g-about-img").src = s.thumbnail.source;
-    $("g-about-link").href = s.content_urls.desktop.page;
+    if (found == "none" || sheet_game != game) return;
+    $("g-about-text").textContent = found.extract;
+    $("g-about-img").hidden = !found.thumbnail;
+    if (found.thumbnail) $("g-about-img").src = found.thumbnail.source;
+    $("g-about-link").href = found.content_urls.desktop.page;
     $("g-about").hidden = false;
   } catch (e) {}
 }

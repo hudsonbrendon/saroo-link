@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The games' videos and texts for the menu's sheet (A on a game in the list): ScreenScraper's, made small for the
-Saturn and put on the card through the Link, as /SAROO/video/<the game's folder>.ssv and .txt.
+Saturn and put on the card through the Link, as /SAROO/video/<the game's folder>.ssv and .<language>.txt (pt, en...: one a language ScreenScraper has).
 
   tools/videos.py                                    every game on the card without a video yet
   tools/videos.py --only "Daytona USA"               one game (again, even with a video)
@@ -96,13 +96,12 @@ def ask_ss(game):
     return answer
 
 
-def media(answer, langs):
-    """The video's URL and the text, from ScreenScraper's answer."""
+def media(answer):
+    """The video's URL and the text in each language ScreenScraper has it in ({"pt": ..., "en": ...})."""
     jeu = answer.get("response", {}).get("jeu", {})
     video = next((m["url"] for t in ("video-normalized", "video") for m in jeu.get("medias", []) if m.get("type") == t), None)
-    texts = {s.get("langue"): s.get("text", "") for s in jeu.get("synopsis", [])}
-    text = next((texts[l] for l in langs if texts.get(l)), "")
-    return video, html.unescape(re.sub(r"\s+", " ", text)).strip()
+    texts = {s["langue"]: html.unescape(re.sub(r"\s+", " ", s.get("text", ""))).strip() for s in jeu.get("synopsis", []) if s.get("langue")}
+    return video, {lang: text for lang, text in texts.items() if text}
 
 
 def put(path, data):
@@ -115,7 +114,6 @@ def main():
     p.add_argument("--only", help="the game's folder on the card")
     p.add_argument("--file", help="a video of your own (with --only)")
     p.add_argument("--start", type=float, default=0, help="seconds into the video to start from")
-    p.add_argument("--lang", default="pt,en", help="the text's languages, in order")
     p.add_argument("--check", action="store_true")
     a = p.parse_args()
     if a.check:
@@ -142,11 +140,11 @@ def main():
             continue
         out = CACHE / "ssv" / (re.sub(r"[^\w.-]", "_", name) + ".ssv")
         out.parent.mkdir(parents=True, exist_ok=True)
-        text = ""
+        texts = {}
         if a.file:
             src = Path(a.file)
         else:
-            url, text = media(ask_ss(g), a.lang.split(","))
+            url, texts = media(ask_ss(g))
             if not url:
                 print(f"{name}: no video on ScreenScraper")
                 continue
@@ -156,9 +154,9 @@ def main():
                 src.write_bytes(get(url, timeout=300))
         data = ssv(src, out, a.start)
         put(f"/SAROO/video/{name}.ssv", data)
-        if text:
-            put(f"/SAROO/video/{name}.txt", text.encode()[:0x3FFF].decode("utf-8", "ignore").encode())  # the menu reads 16 KB
-        print(f"{name}: {len(data) // 1024} KB{', its text' if text else ''}")
+        for lang, text in texts.items():  # the menu reads <game>.<its language>.txt, 16 KB at most
+            put(f"/SAROO/video/{name}.{lang}.txt", text.encode()[:0x3FFF].decode("utf-8", "ignore").encode())
+        print(f"{name}: {len(data) // 1024} KB, texts: {' '.join(sorted(texts)) or 'none'}")
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ void played_begin();
 void played_start(const String &md5);  // a game started (ra.cpp: its header's MD5)
 void played_tick(bool playing);        // every couple of seconds (main.cpp): adds the time while a game runs
 bool played_fav(const String &md5, bool on);
+void played_ra(const String &md5, uint32_t unlocked, uint32_t total);  // its achievements (ra.cpp); md5 "": the game running
 String played_json();
 Played played_get(const String &md5);
 PlayedMap played_all();

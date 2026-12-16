@@ -1,6 +1,6 @@
 // What a game is, for the TV: Wikipedia's summary of it, found as the page finds it (firmware/web/index.html's
-// about_show): a search in the TV's language and in English, the page whose title is the game's name, else the
-// first whose title starts with the name's first two words. Plain C++, so tools/about_test.cpp runs it on a computer.
+// about_show): a search in the TV's language and in English, the page for the game's name (about_pick); one found
+// only in English is followed to its page in the TV's language when there is one. Plain C++, so tools/about_test.cpp runs it on a computer.
 #pragma once
 #include <string>
 #include <vector>
@@ -63,14 +63,81 @@ inline std::vector<std::string> about_titles(const std::string &body) {
     return out;
 }
 
-// Of the titles found (in the order searched), the one for the game; "" none.
+// A title's words without a leading "the": "The House of the Dead" is House of the Dead's page.
+inline std::string about_words(const std::string &s) {
+    std::string w = cheat_words(s);
+    return w.compare(0, 4, "the ") == 0 ? w.substr(4) : w;
+}
+
+// The same words, spaces left out: "Mega Man X 4" is "Mega Man X4".
+inline std::string about_key(const std::string &s) {
+    std::string out;
+    for (char c : about_words(s))
+        if (c != ' ') out += c;
+    return out;
+}
+
+// Words that say a text is about a game, in the SAROO's languages ("jogo eletrônico de 1995", "1995 video game").
+inline bool about_game(const std::string &text) {
+    std::string in = " " + text + " ";
+    for (char &c : in)
+        if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+    static const char *const game[] = {"game", "jogo", " jeu ", "spiel", "juego", "gioco", " gra ", " joc ", "spel", "saturn",
+                                       "\xd0\xb8\xd0\xb3\xd1\x80\xd0\xb0" /* игра */, "\xe3\x82\xb2\xe3\x83\xbc\xe3\x83\xa0" /* ゲーム */,
+                                       "\xe9\x81\x8a\xe6\x88\xb2" /* 遊戲 */, "\xe6\xb8\xb8\xe6\x88\x8f" /* 游戏 */,
+                                       "\xcf\x80\xce\xb1\xce\xb9\xcf\x87\xce\xbd\xce\xaf\xce\xb4\xce\xb9" /* παιχνίδι */};
+    for (const char *g : game)
+        if (in.find(g) != std::string::npos) return true;
+    return false;
+}
+
+// A title whose brackets name something else than a game: "House of the Dead (filme)", "Dead or Alive (banda)".
+inline bool about_other(const std::string &title) {
+    size_t a = title.find('('), b = title.find(')', a);
+    return a != std::string::npos && b != std::string::npos && !about_game(title.substr(a + 1, b - a - 1));
+}
+
+// Of the titles found (in the order searched), the ones that may be the game's page, best first: its name (spaces
+// aside), then one name starting with the other's words when the shorter has three at least ("Sega Rally
+// Championship" for "Sega Rally Championship Plus"; not "Break Point" for "Break Point Tennis", nor "Mega Man X" for
+// "Mega Man X 4": a number after it is another game); never a film or a band of that name.
+inline std::vector<size_t> about_order(const std::vector<std::string> &titles, const std::string &game) {
+    std::vector<size_t> out;
+    std::string want = about_key(game), g = about_words(game);
+    for (size_t i = 0; i < titles.size(); i++)
+        if (!about_other(titles[i]) && about_key(titles[i]) == want) out.push_back(i);
+    for (size_t i = 0; i < titles.size(); i++) {
+        std::string w = about_words(titles[i]), s = w.size() < g.size() ? w : g, l = w.size() < g.size() ? g : w;
+        size_t spaces = 0;
+        for (char c : s) spaces += c == ' ';
+        if (about_other(titles[i]) || spaces < 2 || l.compare(0, s.size() + 1, s + " ") != 0 || about_key(titles[i]) == want) continue;
+        std::string next = l.substr(s.size() + 1, l.find(' ', s.size() + 1) - s.size() - 1);
+        if (next.find_first_not_of("0123456789") == std::string::npos || next.find_first_not_of("ivx") == std::string::npos) continue;
+        out.push_back(i);
+    }
+    return out;
+}
+
 inline std::string about_pick(const std::vector<std::string> &titles, const std::string &game) {
-    std::string want = cheat_words(game), start = want.substr(0, want.find(' ', want.find(' ') + 1));
-    for (const std::string &t : titles)
-        if (cheat_words(t) == want) return t;
-    for (const std::string &t : titles)
-        if (!start.empty() && cheat_words(t).compare(0, start.size(), start) == 0) return t;
-    return "";
+    std::vector<size_t> order = about_order(titles, game);
+    return order.empty() ? "" : titles[order[0]];
+}
+
+// A summary (api/rest_v1/page/summary) that is a game's: not a disambiguation page, and its short description, when
+// it has one, says game ("American hip-hop group" is not Coup's, "artigo de lista" not Sonic R's).
+inline bool about_fits(const std::string &body) {
+    std::string type, description;
+    size_t at = 0;
+    if (about_field(body, "type", at, type) && type == "disambiguation") return false;
+    at = 0;
+    return !about_field(body, "description", at, description) || about_game(description);
+}
+
+// The title of the page in another language that a page links to (action=query&prop=langlinks&lllang=..); "" none.
+inline std::string about_langlink(const std::string &body) {
+    std::string t;
+    size_t at = body.find("\"langlinks\":");
+    return at != std::string::npos && about_field(body, "title", at, t) ? t : "";
 }
 
 // A title as the summary's address wants it: spaces as _, the rest %-escaped but for letters and digits.
