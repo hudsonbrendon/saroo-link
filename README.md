@@ -80,6 +80,12 @@ Each line says how far it was checked.
 - **A modem for homebrew, without touching the FPGA** (`firmware/src/softuart.h`, `homebrew/coup.sh`): the NetLink's
   UART as memory the Link serves, for games built to use it. **Coup dialled its server from the console and reached
   the lobby (15/12/2026).** Retail NetLink games do not work this way.
+- **Discord**: the Saturn's game on your profile as a PC game's is (`tools/discord.py`, on the computer where Discord
+  is open; Discord takes a presence only from there). "Playing Daytona USA", the game's RetroAchievements icon, the
+  time since it started, the game's own line of what is going on ("Lap 3, 1st place"), achievements and points, a
+  new unlock for a minute, buttons to the game and the player on RetroAchievements; "In the SAROO's menu" between
+  games. It reads the Link's `GET /api/now` every five seconds; `--install` starts it with the computer (macOS,
+  Linux, Windows). Nothing to sign in to.
 - **MQTT** with Home Assistant discovery (`saroolink/state`, `/unlock`, `/set/tv`, `/set/restart`; 15 entities).
   The messages are checked on a computer (`tools/mqtt_test.py`); not seen against a broker yet.
 - **The cartridge over the network**: the module's monitor on TCP 9039 for the project's tools
@@ -107,6 +113,7 @@ with its achievements and the last unlock, the games on the card, the account, s
 | Route | What |
 |---|---|
 | `GET /api/status` | state, the game, RetroAchievements, log |
+| `GET /api/now` | what the Saturn is doing (off, menu, game), since when, its RetroAchievements part: for `tools/discord.py` |
 | `GET /api/games` | the card's games and which have achievements |
 | `POST /ra` | `user`, `password` (only the token is kept), or `logout` |
 | `POST /popup` | `headline`, `text`, `description`, `image` (a badge URL): a pop-up on the TV |
