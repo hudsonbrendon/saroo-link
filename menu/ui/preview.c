@@ -145,6 +145,7 @@ int main(int argc, char **argv)
 	static const char *const names[UI_SCREENS] = {"0-menu", "1-games", "2-link", "3-wifi", "4-retroachievements", "5-saves", "6-keyboard", "7-settings", "8-drive", "9-game", "10-played", "11-cheats", "12-about"};
 	for (int s = 0; s < UI_SCREENS; s++) {
 		char path[512];
+		if (s == UI_PLAYED) continue;  // drawn by no tab now
 		memset(fb, 0, sizeof fb);
 		st.cur = 0;
 		if (s == UI_LIST) {

@@ -53,8 +53,8 @@ Each line says how far it was checked.
   Google Drive (narrowest permission, only the files the Link made).
 - **The card's files and settings** from the browser: list, upload, download, delete (the SAROO's own files are
   refused), `saroocfg.txt`, the menu's background and music. Checked on the real card through the board.
-- **The Link's own menu on the Saturn** (`menu/`): the SAROO's menu with a new look and seven screens of the Link in
-  it, with the pad. Played lately (favourites first, the time of each, A starts one), Wi-Fi (pick a network, type its password), RetroAchievements (sign in by QR or on the TV), the
+- **The Link's own menu on the Saturn** (`menu/`): the SAROO's menu with a new look and six screens of the Link in
+  it (START, then L and R between them), with the pad. Wi-Fi (pick a network, type its password), RetroAchievements (sign in by QR or on the TV), the
   saves on the card (back up, delete), Google Drive, settings (language, themes, the order of the games, the menu's
   music and picture), the Link's state and its firmware update. X on a game of the list: a favourite (a star in the list), the time
   played and its last start, its expansion RAM, its cover, its cheats (switched on and off, or looked up in
@@ -70,7 +70,7 @@ Each line says how far it was checked.
   libretro-database can be looked up from the page or the TV. Achievements wait while cheats are on. **Seen on the console
   with Daytona USA (15/12/2026): the code's value in the game's memory every frame, gone when switched off.**
 - **Time played, favourites, played lately**: the Link counts the time each game runs (seen: 80 s of Daytona USA)
-  and remembers its last start; the page shows them with a star per game, and so does the TV (its Played tab).
+  and remembers its last start; the page shows them with a star per game, and so does the TV (a star in the list of games, the time in X's options).
 - **What the game is**: its sheet on the page has Wikipedia's summary and picture of it; the TV has the summary
   (in the TV's language when its Wikipedia has the game, else in English; kept on the Link after the first look).
 - **Saves from emulators**: "+ .BUP" also takes an emulator's backup memory (Mednafen and Beetle Saturn's `.bkr`,

@@ -571,9 +571,9 @@ static int keyboard(const char *label, char *out, int max, int secret)
 	}
 }
 
-enum { TAB_LINK, TAB_PLAYED, TAB_WIFI, TAB_RA, TAB_SAVES, TAB_DRIVE, TAB_SETTINGS, TABS };
-static const int tab_screen[TABS] = {UI_LINK, UI_PLAYED, UI_WIFI, UI_RA, UI_SAVES, UI_DRIVE, UI_SETTINGS};
-static const int tab_mail[TABS] = {SCREEN_MENU, SCREEN_MENU, SCREEN_WIFI, SCREEN_RA, SCREEN_SAVES, SCREEN_MENU, SCREEN_MENU};
+enum { TAB_LINK, TAB_WIFI, TAB_RA, TAB_SAVES, TAB_DRIVE, TAB_SETTINGS, TABS };
+static const int tab_screen[TABS] = {UI_LINK, UI_WIFI, UI_RA, UI_SAVES, UI_DRIVE, UI_SETTINGS};
+static const int tab_mail[TABS] = {SCREEN_MENU, SCREEN_WIFI, SCREEN_RA, SCREEN_SAVES, SCREEN_MENU, SCREEN_MENU};
 
 // The cursor of a list n long, rows of it on the screen from top: one step (dir), round at the ends.
 static void step(int *cur, int *top, int n, int rows, int dir)
@@ -582,18 +582,6 @@ static void step(int *cur, int *top, int n, int rows, int dir)
 	*cur = (*cur + n + dir) % n;
 	if (*cur < *top) *top = *cur;
 	if (*cur >= *top + rows) *top = *cur - rows + 1;
-}
-
-static void fill_played(void)
-{
-	st.nplayed = alive ? RD(nplayed) : 0;
-	if (st.nplayed > MAIL_PLAYED) st.nplayed = MAIL_PLAYED;
-	for (int i = 0; i < st.nplayed; i++) {
-		struct mail_played *p = &mb->played[i];
-		p->name[47] = p->last[15] = 0;
-		st.played[i].name = p->name, st.played[i].last = p->last;
-		st.played[i].secs = RD(played[i].secs), st.played[i].fav = RD(played[i].fav);
-	}
 }
 
 static void fill_tab(int tab)
@@ -629,12 +617,10 @@ static void fill_tab(int tab)
 	st.drive_code = d->code, st.drive_account = d->account, st.drive_last = d->last, st.drive_busy = d->busy, st.drive_error = d->error;
 	st.card_known = alive && RD(card_known);
 	for (int i = 0; i < SETS; i++) st.card[i] = RD(card[i]);
-	fill_played();
-	int n = tab == TAB_WIFI ? st.nnets : tab == TAB_SAVES ? st.nsaves : tab == TAB_SETTINGS ? SETS + 1 : tab == TAB_PLAYED ? st.nplayed : 0;
+	int n = tab == TAB_WIFI ? st.nnets : tab == TAB_SAVES ? st.nsaves : tab == TAB_SETTINGS ? SETS + 1 : 0;
 	if (st.cur >= n) st.cur = n ? n - 1 : 0;
 	if (st.top > st.cur) st.top = st.cur;
 	for (int i = 0; i < 4; i++) st.hints[i].button = 0;
-	if (tab == TAB_PLAYED && st.nplayed) hint(0, H_A, 0, "Play", "Jogar");
 	if (tab == TAB_LINK) hint(0, H_A, 0, "Update", "Atualizar");
 	if (tab == TAB_LINK) hint(3, H_KEY, "X", "Auto", "Auto");
 	if (tab == TAB_WIFI) hint(0, H_A, 0, "Connect", "Conectar");
@@ -655,7 +641,6 @@ static void enter_tab(int tab)
 {
 	WR(screen, tab_mail[tab]);
 	st.cur = st.top = 0;
-	if (tab == TAB_PLAYED) ask(REQ_PLAYED, 0, 0, T("Reading what was played...", "Lendo o que foi jogado..."));
 	if (tab == TAB_WIFI) ask(REQ_WIFI_SCAN, 0, 0, T("Looking for networks...", "Procurando redes..."));
 	if (tab == TAB_SAVES) ask(REQ_SAVES, 0, 0, T("Reading the card's saves...", "Lendo os saves do cartão..."));
 }
@@ -688,8 +673,6 @@ static void act(int tab)
 		ask(REQ_UPDATE, "install", 0, T("Asking the Link...", "Perguntando ao Link..."));
 	} else if (tab == TAB_LINK) {
 		ask(REQ_UPDATE, "check", 0, T("Looking for a new version...", "Procurando versão nova..."));
-	} else if (tab == TAB_PLAYED && st.nplayed) {
-		launch(RD(played[st.cur].index));
 	}
 }
 
@@ -753,7 +736,7 @@ static void link_screens(void)
 			if (texts) texts = 0, whole = changed = 1;
 			if (changed == 2 && tab == TAB_LINK && RD(ack_result) == 2) sure = 1;  // a newer firmware was found: the next A installs it
 			if ((save_lang() || save_theme()) && !changed) changed = 2;  // Settings' language goes to the card here, not only back in the SAROO's menus
-			if (changed) draw = whole ? 2 : tab == TAB_WIFI || tab == TAB_SAVES || tab == TAB_SETTINGS || tab == TAB_PLAYED ? 1 : 2;
+			if (changed) draw = whole ? 2 : tab == TAB_WIFI || tab == TAB_SAVES || tab == TAB_SETTINGS ? 1 : 2;
 			if (changed == 1 && draw == 1) fill_link(), ui_draw_header(&st);
 			continue;
 		}
@@ -767,9 +750,9 @@ static void link_screens(void)
 			change(st.cur, BUTTON_DOWN(c, PAD_LEFT) ? -1 : 1);
 			draw = 1;  // its row; a new language's texts come from the Link a moment later (tick: texts)
 		} else if (BUTTON_DOWN(c, PAD_UP) || BUTTON_DOWN(c, PAD_DOWN)) {
-			int n = tab == TAB_WIFI ? st.nnets : tab == TAB_SAVES ? st.nsaves : tab == TAB_SETTINGS ? SETS + 1 : tab == TAB_PLAYED ? st.nplayed : 0;
+			int n = tab == TAB_WIFI ? st.nnets : tab == TAB_SAVES ? st.nsaves : tab == TAB_SETTINGS ? SETS + 1 : 0;
 			if (!n) continue;
-			step(&st.cur, &st.top, n, tab == TAB_PLAYED ? 8 : n, BUTTON_DOWN(c, PAD_DOWN) ? 1 : -1);
+			step(&st.cur, &st.top, n, n, BUTTON_DOWN(c, PAD_DOWN) ? 1 : -1);
 			erase = 0;
 			ui_draw_rows(screen, &st);
 		} else if (BUTTON_DOWN(c, PAD_A)) {

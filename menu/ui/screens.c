@@ -113,21 +113,14 @@ static void game_info(const struct ui_state *st)
 // The Link's screens share a row of tabs: L and R go from one to the next.
 static void tabs(int on)
 {
-	static const char *const name[7][2] = {TR2("Link", "Link"), TR2("Played", "Jogados"), TR2("Wi-Fi", "Wi-Fi"), TR2("Trophies", "Conquistas"),
-	                                       TR2("Saves", "Saves"), TR2("Drive", "Drive"), TR2("Settings", "Ajustes")};
-	int w[7], first = 0, x = 8;
-	for (int i = 0; i < 7; i++) w[i] = ui_text_w(ui_tr(name[i][0], name[i][1])) + 8;
-	for (int sum = 1; first < on; first++, sum = 1) {  // seven may not fit: from the first that leaves the one on in sight
-		for (int i = first; i <= on; i++) sum += w[i] + 2;
-		if (sum + (on < 6 ? 12 : 0) <= 304) break;
-	}
-	if (first) ui_text(x, PANEL_Y - 2, "<", P_SOFT), x += 8;
-	for (int i = first; i < 7; i++) {
+	static const char *const name[6][2] = {TR2("Link", "Link"), TR2("Wi-Fi", "Wi-Fi"), TR2("Trophies", "Conquistas"), TR2("Saves", "Saves"), TR2("Drive", "Drive"), TR2("Settings", "Ajustes")};
+	int x = 8;
+	for (int i = 0; i < 6; i++) {
 		const char *t = ui_tr(name[i][0], name[i][1]);
-		if (x + w[i] > (i < 6 ? 304 : 312)) { ui_text(305, PANEL_Y - 2, ">", P_SOFT); break; }
-		ui_key(x, PANEL_Y - 2, w[i], 17, i == on);
+		int w = ui_text_w(t) + 8;
+		ui_key(x, PANEL_Y - 2, w, 17, i == on);
 		ui_text(x + 7, PANEL_Y - 2, t, i == on ? P_GOLD : P_PALE);
-		x += w[i] + 2;
+		x += w + 2;
 	}
 }
 
@@ -187,7 +180,7 @@ static void wifi_rows(const struct ui_state *st)
 
 static void wifi_screen(const struct ui_state *st)
 {
-	tabs(2);
+	tabs(1);
 	panel(TAB_Y, TAB_H, S_NET, T("Wi-Fi networks", "Redes Wi-Fi"), st->ssid);
 	ui_screen(12, TAB_Y + 26, 296, TAB_H - 30);
 	wifi_rows(st);
@@ -222,7 +215,7 @@ static void keyboard_rows(const struct ui_state *st)
 
 static void ra_screen(const struct ui_state *st)
 {
-	tabs(3);
+	tabs(2);
 	panel(TAB_Y, TAB_H, S_TROPHY, "RetroAchievements", "softcore");
 	char pts[16], games[40];
 	snprintf(pts, sizeof pts, "%d", st->ra_points);
@@ -261,7 +254,7 @@ static void saves_screen(const struct ui_state *st)
 {
 	char right[32];
 	snprintf(right, sizeof right, "%d KB", st->save_bytes / 1024);
-	tabs(4);
+	tabs(3);
 	panel(TAB_Y, TAB_H, S_SAVE, T("Saves on the card", "Saves do cartão"), st->save_bytes ? right : 0);
 	ui_screen(12, TAB_Y + 26, 296, TAB_H - 30);
 	saves_rows(st);
@@ -300,7 +293,7 @@ static void settings_rows(const struct ui_state *st)
 
 static void settings_screen(const struct ui_state *st)
 {
-	tabs(6);
+	tabs(5);
 	panel(TAB_Y, TAB_H, S_SYSTEM, T("Settings", "Ajustes"), 0);
 	ui_screen(12, TAB_Y + 26, 296, TAB_H - 30);
 	settings_rows(st);
@@ -321,7 +314,7 @@ static void game_rows(const struct ui_state *st)
 	static const char *const name[GAME_ROWS][2] = {TR2("Favourite", "Favorito"), TR2("Expansion RAM", "Memória extra"), TR2("Cover", "Capa"),
 	                                               TR2("Cheats", "Trapaças"), TR2("About the game", "Sobre o jogo"), TR2("Remove from the card", "Apagar do cartão")};
 	static const char *const help[GAME_ROWS][2][2] = {
-		{TR2("A marks it: the Played tab (START) lists", "A marca: a aba Jogados (START) mostra"), TR2("favourites first.", "os favoritos primeiro.")},
+		{TR2("A marks it with a star in the list.", "A marca com uma estrela na lista."), {0, 0}},
 		{TR2("The RAM cartridge the game wants.", "O cartucho de RAM que o jogo pede."), TR2("Counts from its next start.", "Vale da próxima vez que abrir.")},
 		{TR2("A removes it. A new one: by the web page.", "A tira. Uma nova: pela página web."), TR2("Gone at the next power-on.", "Some quando ligar de novo.")},
 		{TR2("Action Replay codes, written into the game", "Códigos Action Replay, escritos no jogo"), TR2("while it runs. Its achievements wait.", "enquanto ele roda. As conquistas esperam.")},
@@ -439,37 +432,6 @@ static void about_screen(const struct ui_state *st)
 	about_rows(st);
 }
 
-// The games played lately, favourites first: A starts one.
-#define PLAYED_ROWS 8
-static void played_rows(const struct ui_state *st)
-{
-	ui_rect(14, TAB_Y + 28, 292, TAB_H - 34, P_SCREEN);
-	if (!st->nplayed) {
-		ui_text(24, TAB_Y + 32, T("Nothing played yet.", "Nada jogado ainda."), P_K0);
-		ui_text(24, TAB_Y + 32 + ROW + 4, T("X on a game of the list: a favourite.", "X num jogo da lista: favorito."), P_K0);
-	}
-	for (int i = 0; i < PLAYED_ROWS && st->top + i < st->nplayed; i++) {
-		const struct ui_played *p = &st->played[st->top + i];
-		int y = TAB_Y + 30 + i * ROW, on = st->top + i == st->cur, tx = 28;
-		char t[24];
-		if (on) row_sel(14, y, 292);
-		if (p->fav) ui_sprite(S_STAR8, tx, y + 4);
-		tx += 12;
-		played_time(t, sizeof t, p->secs);
-		ui_text_fit(tx, y, p->name, on ? P_GOLD : P_PALE, 112);
-		if (p->secs) ui_text_right(232, y, t, P_SOFT);
-		if (p->last) ui_text_right(302, y, p->last, P_K0);
-	}
-}
-
-static void played_screen(const struct ui_state *st)
-{
-	tabs(1);
-	panel(TAB_Y, TAB_H, S_DISC, T("Played lately", "Jogados por último"), 0);
-	ui_screen(12, TAB_Y + 26, 296, TAB_H - 30);
-	played_rows(st);
-}
-
 // Google Drive: sign in with a code typed on a phone (the QR opens the page), then the copies go up by themselves.
 // What the Drive is at, as drive.cpp says it.
 static const char *busy(const char *s)
@@ -481,7 +443,7 @@ static void drive_screen(const struct ui_state *st)
 {
 	char n[16], s[64];
 	int y = TAB_Y + 30;
-	tabs(5);
+	tabs(4);
 	int on = st->drive_state == 3;  // the account in the title bar: the QR of its folder takes the panel's right
 	const char *who = on && st->drive_account && st->drive_account[0] ? st->drive_account : 0;
 	int alone = who && ui_text_w(who) + ui_text_w("Google Drive") > 236;  // a long address: whole, in the title's place
@@ -539,7 +501,6 @@ void ui_draw_rows(int screen, const struct ui_state *st)
 	case UI_KEYBOARD: keyboard_rows(st); break;
 	case UI_SETTINGS: settings_rows(st); break;
 	case UI_GAME: game_rows(st); break;
-	case UI_PLAYED: played_rows(st); break;
 	case UI_CHEATS: cheats_rows(st); break;
 	case UI_ABOUT: about_rows(st); break;
 	default: ui_draw(screen, st); return;
@@ -569,7 +530,6 @@ void ui_draw(int screen, const struct ui_state *st)
 	case UI_SAVES: saves_screen(st); break;
 	case UI_SETTINGS: settings_screen(st); break;
 	case UI_GAME: game_screen(st); break;
-	case UI_PLAYED: played_screen(st); break;
 	case UI_CHEATS: cheats_screen(st); break;
 	case UI_ABOUT: about_screen(st); break;
 	case UI_DRIVE: drive_screen(st); break;

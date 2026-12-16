@@ -110,24 +110,24 @@ ROOM = {
          "|Favourite|Cheats|About the game",
     130: "as on the card|A to Z|Z to A|none on the card|on|off|automatic|none|on the card|options"
          "|yes|no|%d of %d on|cheats|lists found|about",
-    200: "Wi-Fi networks|Saves on the card|Settings|Searching...|No saves on the card yet.|Played lately",
+    200: "Wi-Fi networks|Saves on the card|Settings|Searching...|No saves on the card yet.",
     284: "Applies now, and is saved on the card.|Saved on the card, for the next power-on.|The folder and every file in it."
          "|A removes it. A new one: by the web page.|The RAM cartridge the game wants.|Gone at the next power-on."
-         "|Counts from its next start.|A marks it: the Played tab (START) lists|favourites first."
+         "|Counts from its next start.|A marks it with a star in the list."
          "|Action Replay codes, written into the game|while it runs. Its achievements wait.|What Wikipedia says of it."
          "|No cheats kept for this game yet.|Press X to look them up in|libretro-database's lists, or type|them on the Link's page."
          "|On ones go into the game as it runs.|Looking it up on Wikipedia...|Wikipedia has nothing on it."
-         "|Wikipedia did not answer.|Nothing played yet.|X on a game of the list: a favourite.",
+         "|Wikipedia did not answer.",
     240: "A adds it, every cheat off.",
     64: "in use|block|blocks|no cover",
     48: "Shift|Space|Delete|OK",  # the keyboard's keys
 }
-TABS = ["Link", "Played", "Wi-Fi", "Trophies", "Saves", "Drive", "Settings"]  # tabs(): 8 + (w + 8 + 2) each; those past 304 scroll
+TABS = ["Link", "Wi-Fi", "Trophies", "Saves", "Drive", "Settings"]  # tabs(): 8 + (w + 8 + 2) each, up to 313
 # The footer's hints that show together (link_menu.c): the pad's buttons from the left, the named keys from the right.
 FOOTERS = [("Enter", "START:Link"), ("Play", "Back", "L R:Page", "X:Options"), ("Open", "Back", "START:Link"),
            ("Type", "Delete", "Back", "START:OK"), ("Connect", "Back", "L R:Tab"), ("Sign out", "Back", "L R:Tab"),
            ("Sign in", "Back", "L R:Tab"), ("Back up", "Back", "L R:Tab", "X:Delete"), ("Change", "Back", "L R:Tab"),
-           ("Sync now", "Back", "L R:Tab", "X:Unlink"), ("Update", "Back", "L R:Tab", "X:Auto"), ("Play", "Back", "L R:Tab"),
+           ("Sync now", "Back", "L R:Tab", "X:Unlink"), ("Update", "Back", "L R:Tab", "X:Auto"),
            ("On/off", "Back", "X:Look up"), ("Add", "Back"), ("Back", "UP DOWN:Scroll"), ("Open", "Back")]
 
 
@@ -142,9 +142,9 @@ def fits(texts, key_of, jersey, stock):
         px = room.get(pair[0], 296)
         if w(t) > px:
             said.append(f"{key_of[pair]!r}: {t!r} is {w(t)} pixels wide, of {px}")
-    for n in TABS:  # the tabs scroll, but each with its neighbours in sight
-        if w(by_en[n]) > 90:
-            said.append(f"the tab {by_en[n]!r} is {w(by_en[n])} pixels wide, of 90")
+    tabs = sum(w(by_en[n]) for n in TABS)
+    if tabs > 248:
+        said.append(f"the six tabs ({', '.join(by_en[n] for n in TABS)}) are {tabs} pixels of text, of 248")
     for hints in FOOTERS:
         left, right = 10, 310
         for h in hints:
