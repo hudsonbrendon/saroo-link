@@ -3,6 +3,7 @@
 #include <Arduino.h>
 
 void saturn_begin();
+bool saturn_alive();  // false once nothing on the Saturn has moved for 30 s: frozen, or off
 // From any task; done in the background, what happened goes to the log. action: "reset", "launch" (arg: part of
 // the game's name as the SAROO's list shows it), "press" (arg: the menu's button bits, e.g. 0x0400 for A; 0x0800 START; in Daytona USA too),
 // "button" (arg: a URL POSTed to press the console's RESET button when a game freezes; empty: none), "poke" (in a

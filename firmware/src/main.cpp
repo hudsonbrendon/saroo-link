@@ -490,7 +490,7 @@ static void api_now() {
     String md5 = playing == 1 ? played_now(p) : "";
     RaState ra = ra_state();
     String game = ra.tracking ? ra.game : md5.length() ? games_folder(md5) : "";
-    const char *where = !cart_ready || playing < 0 ? "off" : playing == 1 ? "game" : "menu";
+    const char *where = !cart_ready || playing < 0 || !saturn_alive() ? "off" : playing == 1 ? "game" : "menu";
     web.send(200, "application/json",
              String("{\"where\":\"") + where + "\",\"game\":" + json(game) + ",\"md5\":" + json(md5) + ",\"since\":" + String(p.last) + ",\"secs\":" + String(p.secs) +
                  ",\"ra\":{\"user\":" + json(ra.user) + ",\"id\":" + String(ra.game_id) + ",\"icon\":" + json(ra.icon) + ",\"presence\":" + json(ra.presence) +

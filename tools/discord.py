@@ -17,7 +17,7 @@ Discord closed: nothing shows, and it waits for them.
 
 Nothing to sign in to: Discord's open app is who it shows the game for. Only the standard library.
 """
-import argparse, json, locale, os, platform, shutil, socket, struct, sys, time, urllib.request, uuid
+import argparse, json, locale, os, platform, shutil, socket, struct, sys, time, urllib.parse, urllib.request, uuid
 from pathlib import Path
 
 CLIENT_ID = "1582898179614048408"  # the "SAROO Link" application on Discord (its name and icon; no secret)
@@ -198,6 +198,10 @@ class Discord:
 # ---------------------------------------------------------------- the loop
 
 def ask(link):
+    url = urllib.parse.urlsplit(link)
+    if url.hostname and url.hostname.endswith(".local"):  # IPv4 only: the AAAA question on .local waits 5 s for nobody
+        ip = socket.getaddrinfo(url.hostname, url.port or 80, socket.AF_INET, socket.SOCK_STREAM)[0][4][0]
+        link = url._replace(netloc=ip + (f":{url.port}" if url.port else "")).geturl()
     with urllib.request.urlopen(link.rstrip("/") + "/api/now", timeout=4) as r:
         return json.loads(r.read())
 

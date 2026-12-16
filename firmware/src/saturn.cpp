@@ -285,10 +285,12 @@ static bool launch(const String &name) {
 static const uint32_t FROZEN_MS = 30000, BACK_MS = 90000;
 static String last_game;
 
-static uint32_t presses;
+static uint32_t presses, still_since = millis();
+
+bool saturn_alive() { return millis() - still_since < FROZEN_MS; }
 
 static void watch() {
-    static uint32_t calls, vcalls, still_since = millis(), pressed_at;
+    static uint32_t calls, vcalls, pressed_at;
     uint32_t a, v;
     if (!cart_ready || !rd32(AGENT_CALLS, a) || !rd32(VCALLS, v)) return;
     static bool seen;
