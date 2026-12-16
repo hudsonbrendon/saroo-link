@@ -11,4 +11,5 @@ void played_ra(const String &md5, uint32_t unlocked, uint32_t total);  // its ac
 String played_json();
 Played played_get(const String &md5);
 PlayedMap played_all();
+String played_now(Played &p);  // the game running (its MD5) and what is known of it; "" none
 uint32_t played_changes();  // goes up when a favourite changes (menu_link.cpp: the TV's stars)

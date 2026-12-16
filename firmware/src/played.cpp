@@ -88,6 +88,15 @@ Played played_get(const String &md5) {
     return p;
 }
 
+String played_now(Played &p) {
+    if (!lock) return "";
+    xSemaphoreTake(lock, portMAX_DELAY);
+    String md5 = now_md5.c_str();
+    if (now_md5.size()) p = all[now_md5];
+    xSemaphoreGive(lock);
+    return md5;
+}
+
 PlayedMap played_all() {
     if (!lock) return {};
     xSemaphoreTake(lock, portMAX_DELAY);

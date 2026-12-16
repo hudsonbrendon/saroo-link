@@ -220,6 +220,7 @@ static void on_event(const rc_client_event_t *event, rc_client_t *) {
             pub.points += event->achievement->points;
             pub.unlocked++;
             pub.unlocks++;
+            pub.unlock_at = time(nullptr) > 1700000000 ? (uint32_t)time(nullptr) : 0;
             {
                 uint32_t unlocked = pub.unlocked, total = pub.total;
                 xSemaphoreGive(state_lock);
@@ -378,7 +379,10 @@ static bool start_game() {
     rc_client_user_game_summary_t summary;
     rc_client_get_user_game_summary(rc, &summary);
     xSemaphoreTake(state_lock, portMAX_DELAY);
-    pub.game = rc_client_get_game_info(rc)->title;
+    const rc_client_game_t *info = rc_client_get_game_info(rc);
+    pub.game = info->title;
+    pub.game_id = info->id;
+    pub.icon = info->badge_url ? String(info->badge_url) : info->badge_name && info->badge_name[0] ? String("https://media.retroachievements.org/Images/") + info->badge_name + ".png" : "";
     pub.tracking = true;
     pub.unlocked = summary.num_unlocked_achievements;
     pub.total = summary.num_promoted_achievements;
@@ -417,7 +421,8 @@ static void drop_game() {
     if (game_loaded) rc_client_unload_game(rc);
     game_loaded = false;
     xSemaphoreTake(state_lock, portMAX_DELAY);
-    pub.game = "";
+    pub.game = pub.icon = "";
+    pub.game_id = 0;
     pub.tracking = false;
     pub.presence = "";
     achievements = "[]";
