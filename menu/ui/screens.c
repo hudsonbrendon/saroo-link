@@ -49,6 +49,7 @@ void ui_draw_footer(const struct ui_state *st)
 	ui_sky_rows(FOOT_Y - 2, UI_H);
 	if (st->status) { ui_text_fit(12, FOOT_Y, st->status, P_GOLD, 296); return; }
 	int x = 10, right = 310;
+	if (st->split && st->note) ui_text_right(right, FOOT_Y, st->note, P_K0);  // the boot menu's versions
 	for (int i = 0; i < 4 && st->hints[i].button; i++) {
 		const struct ui_hint *h = &st->hints[i];
 		if (h->button == H_KEY) {  // a named key goes to the right
@@ -65,27 +66,42 @@ void ui_draw_footer(const struct ui_state *st)
 	}
 }
 
-static void row_sel(int x, int y, int w)
+static void row_sel_h(int x, int y, int w, int h)
 {
-	ui_frame(x, y - 1, w, ROW + 1, P_SEL, P_SEL_HI, P_SEL_LO, 1);
+	ui_frame(x, y - 1, w, h + 1, P_SEL, P_SEL_HI, P_SEL_LO, 1);
 	ui_sprite(S_ARROW, x + 3, y + 3);
 }
 
+static void row_sel(int x, int y, int w) { row_sel_h(x, y, w, ROW); }
+
 // The rows of a list in a box from x, w wide: what moves with the cursor.
-// split: the rows from there on go in a second column (the boot menu: the Link's beside the SAROO's).
 static void rows(const struct ui_state *st, int x, int w)
 {
 	ui_rect(x, LIST_Y - 2, w, UI_ROWS * ROW + 3, P_SCREEN);
-	int cw = st->split ? w / 2 - 1 : w;
-	if (st->split) ui_rect(x + cw, LIST_Y - 2, w - 2 * cw, UI_ROWS * ROW + 3, P_K3);
 	for (int i = 0; i < st->n; i++) {
-		int right = st->split && i >= st->split, y = LIST_Y + (right ? i - st->split : i) * ROW;
-		int cx = right ? x + w - cw : x, tx = cx + 12;
-		if (i == st->cur) row_sel(cx, y, cw);
+		int y = LIST_Y + i * ROW, tx = x + 12;
+		if (i == st->cur) row_sel(x, y, w);
 		if (st->marks[i]) { ui_sprite(st->marks[i] == 2 ? S_TROPHY8 : S_DISC8, tx, y + 4); tx += 12; }
 		if (st->stars[i]) { ui_sprite(S_STAR8, tx, y + 4); tx += 12; }
-		ui_text_fit(tx, y, st->items[i], i == st->cur ? P_GOLD : P_PALE, cx + cw - tx - 4);
+		ui_text_fit(tx, y, st->items[i], i == st->cur ? P_GOLD : P_PALE, x + w - tx - 4);
 	}
+}
+
+// The boot menu: every row at once, a little closer, in a panel with no title (the header says SAROO); a line
+// between the SAROO's rows and the Link's (split on).
+#define MAIN_Y (PANEL_Y + 10)
+static void main_rows(const struct ui_state *st)
+{
+	// twelve rows (thirteen with the SAROO's firmware update); Chinese and Japanese, 16 pixels tall, as many as fit,
+	// the cursor's in sight
+	int cjk = ui_lang == 0 || ui_lang == 3 || ui_lang == 6, h = cjk ? 17 : st->n > 12 ? 11 : 12;
+	int fit = (PANEL_H - 20) / h, top = st->cur >= fit ? st->cur - fit + 1 : 0, n = st->n - top < fit ? st->n - top : fit;
+	ui_rect(12, MAIN_Y - 2, 296, PANEL_H - 14, P_SCREEN);
+#define MAIN_ROW(i) (MAIN_Y + ((i) - top) * h + ((i) >= st->split && top < st->split ? 4 : 0))
+	if (st->cur < st->n) row_sel_h(12, MAIN_ROW(st->cur), 296, h);  // first: taller letters (Cyrillic) go over it
+	for (int i = top; i < top + n; i++) ui_text_fit(24, MAIN_ROW(i) - (cjk ? 0 : 2), st->items[i], i == st->cur ? P_GOLD : P_PALE, 280);
+	if (top < st->split && st->split < top + n) ui_rect(20, MAIN_ROW(st->split) - 3, 280, 1, P_K3);
+#undef MAIN_ROW
 }
 
 static void game_info(const struct ui_state *st)
@@ -506,7 +522,7 @@ void ui_draw_header(const struct ui_state *st)
 void ui_draw_rows(int screen, const struct ui_state *st)
 {
 	switch (screen) {
-	case UI_LIST: rows(st, 12, 296); break;
+	case UI_LIST: if (st->split) main_rows(st); else rows(st, 12, 296); break;
 	case UI_GAMES: rows(st, 12, 164); game_info(st); break;
 	case UI_WIFI: wifi_rows(st); break;
 	case UI_SAVES: saves_rows(st); break;
@@ -526,6 +542,12 @@ void ui_draw(int screen, const struct ui_state *st)
 	header(st);
 	switch (screen) {
 	case UI_LIST:
+		if (st->split) {
+			ui_plastic(8, PANEL_Y, 304, PANEL_H);
+			ui_screen(10, MAIN_Y - 4, 300, PANEL_H - 12);
+			main_rows(st);
+			break;
+		}
 		panel(PANEL_Y, PANEL_H, st->icon, st->title, st->right);
 		ui_screen(10, LIST_Y - 4, 300, PANEL_H - (LIST_Y - PANEL_Y) + 2);
 		rows(st, 12, 296);

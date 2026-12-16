@@ -54,7 +54,7 @@ Each line says how far it was checked.
 - **The card's files and settings** from the browser: list, upload, download, delete (the SAROO's own files are
   refused), `saroocfg.txt`, the menu's background and music. Checked on the real card through the board.
 - **The Link's own menu on the Saturn** (`menu/`): the SAROO's menu with a new look and seven screens of the Link as
-  rows of its boot menu, a second column beside the SAROO's own (no START, no tabs). Played lately (favourites first, the time of each, A starts one), Wi-Fi (pick a network, type its password), RetroAchievements (sign in by QR or on the TV), the
+  rows of its boot menu, below the SAROO's own (no START, no tabs). Played lately (favourites first, the time of each, A starts one), Wi-Fi (pick a network, type its password), RetroAchievements (sign in by QR or on the TV), the
   saves on the card (back up, delete), Google Drive, settings (language, themes, the order of the games, the menu's
   music and picture), the Link's state and its firmware update. X on a game of the list: a favourite (a star in the list), the time
   played and its last start, its expansion RAM, its cover, its cheats (switched on and off, or looked up in

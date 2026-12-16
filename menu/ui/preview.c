@@ -151,7 +151,7 @@ int main(int argc, char **argv)
 		st.cur = 0;
 		if (s == UI_LIST) {
 			st.title = "SAROO", st.right = "v0.9", st.icon = S_CART, st.n = 12, st.split = 5;
-			st.note = "MCU:261214        SS:261214        FPGA:11";
+			st.note = "MCU:261214  SS:261214  FPGA:11";
 			for (int i = 0; i < 12; i++) st.items[i] = i < 5 ? (pt ? main_pt[i] : main_en[i]) : main_link[i - 5], st.marks[i] = 0, st.stars[i] = 0;
 			memcpy(st.hints, list_hints, sizeof st.hints);
 		} else if (s == UI_GAMES) {

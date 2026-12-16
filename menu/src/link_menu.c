@@ -2,7 +2,7 @@
 // menu/Makefile; none of its code is kept here). What it adds:
 //   - the SAROO's lists (main menu, categories, games) drawn in the Link's look (menu/ui), with the game's cover
 //     and its RetroAchievements beside the list;
-//   - the Link's screens, rows of the SAROO's own boot menu (a second column): status and a QR of the web page,
+//   - the Link's screens, rows of the SAROO's own boot menu (below its own): status and a QR of the web page,
 //     Wi-Fi (scan, password on the TV), RetroAchievements (login on the TV, logout), the card's saves, the Drive,
 //     what was played, Settings;
 //   - what the Link used to patch into ssfirm v0.9 behind its back, done here instead: the agent at game start
@@ -366,13 +366,21 @@ static void fill_menu(MENU_DESC *m)
 			st.right = title + i + 1;
 			break;
 		}
-	st.note = m == &main_menu ? m->version : 0;
+	st.note = 0;
+	if (m == &main_menu && m->version) {  // "MCU:261214        SS:..." to the footer, its spaces two at most
+		static char v[64];
+		int k = 0;
+		for (const char *p = m->version; *p && k < (int)sizeof v - 1; p++)
+			if (*p != ' ' || (k && v[k - 1] != ' ') || (k > 1 && v[k - 2] != ' ')) v[k++] = *p;
+		v[k] = 0;
+		st.note = v;
+	}
 	st.icon = games ? S_DISC : m == &main_menu ? S_CART : S_SYSTEM;
 	if (m->current < first) first = m->current;
 	if (m->current >= first + UI_ROWS) first = m->current - UI_ROWS + 1;
 	st.n = m->num - first < UI_ROWS ? m->num - first : UI_ROWS;
 	st.split = 0;
-	if (m == &main_menu && link_first) first = 0, st.n = m->num, st.split = link_first;  // every row, the Link's beside
+	if (m == &main_menu && link_first) first = 0, st.n = m->num, st.split = link_first;  // every row, the Link's below
 	st.cur = m->current - first;
 	for (int i = 0; i < st.n; i++) {
 		const char *item = m->items[first + i];
@@ -989,8 +997,7 @@ static void game_options(MENU_DESC *m)
 	BGON = layers;
 }
 
-// menu_run's keys before the menu's own: X on a game, A on a Link's row, left and right between the boot menu's
-// columns. True: the menu is to be drawn again.
+// menu_run's keys before the menu's own: X on a game, A on a Link's row. True: the menu is to be drawn again.
 int link_key(MENU_DESC *m, u32 ctrl)
 {
 	if (m == &sel_menu && screen == UI_GAMES && BUTTON_DOWN(ctrl, PAD_X) && m->num) {
@@ -1005,9 +1012,7 @@ int link_key(MENU_DESC *m, u32 ctrl)
 		link_screens(tab_row[at - link_first]);
 		return 1;
 	}
-	if (at < link_first && BUTTON_DOWN(ctrl, PAD_RIGHT)) menu_update(m, link_first + (at < n ? at : n - 1));
-	if (at >= link_first && BUTTON_DOWN(ctrl, PAD_LEFT)) menu_update(m, at - link_first < link_first ? at - link_first : link_first - 1);
-	return 0;  // the SAROO's handle does nothing with left and right
+	return 0;
 }
 
 // ---------------------------------------------------------------- text the Link's font does not have
