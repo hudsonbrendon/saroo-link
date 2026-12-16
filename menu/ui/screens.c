@@ -425,6 +425,50 @@ static void about_rows(const struct ui_state *st)
 	ui_text(18, y, "Wikipedia, CC BY-SA 4.0", P_K0);  // the text's licence
 }
 
+// A game's sheet (A on the list): what it is, beside its video or its cover in the box the list shows covers in.
+#define SHEET_ROWS 7
+static void sheet_rows(const struct ui_state *st)
+{
+	int x = 18, w = UI_COVER_X - 12 - x, y = LIST_Y;
+	char t[48];
+	ui_rect(14, LIST_Y - 2, UI_COVER_X - 20, PANEL_H - 32, P_SCREEN);
+	if (st->game_known) {
+		played_time(t, sizeof t, st->game_secs);
+		ui_text_fit(x, y, st->game_secs || (st->game_last && st->game_last[0]) ? t : T("never played", "nunca jogado"), P_SOFT, w - 40);
+	}
+	if (st->achievements) {
+		snprintf(t, sizeof t, "%d", st->achievements);
+		ui_text_right(x + w, y, t, P_GOLD);
+		ui_sprite(S_TROPHY8, x + w - ui_text_w(t) - 12, y + 4);
+	}
+	y += ROW + 4;
+	if (st->about_state != 1) {  // ABOUT_FOUND
+		ui_wrap(x, y, w, ROW, st->about_state == 0 ? T("Looking it up on Wikipedia...", "Procurando na Wikipedia...") : st->about_state == 2 ? T("Wikipedia has nothing on it.", "A Wikipedia não tem nada sobre ele.") : T("Wikipedia did not answer.", "A Wikipedia não respondeu."), P_K0, 0, SHEET_ROWS);
+		return;
+	}
+	int n = ui_wrap(x, y, w, ROW, st->about_text, P_PALE, st->top, SHEET_ROWS);
+	y += SHEET_ROWS * ROW + 2;
+	ui_text_fit(x, y, st->about_source ? st->about_source : "Wikipedia, CC BY-SA", P_K0, n > SHEET_ROWS ? w - 30 : w);  // the text's licence
+	if (n > SHEET_ROWS) {
+		snprintf(t, sizeof t, "%d/%d", st->top / SHEET_ROWS + 1, (n + SHEET_ROWS - 1) / SHEET_ROWS);
+		ui_text_right(x + w, y, t, P_K0);
+	}
+}
+
+static void sheet_screen(const struct ui_state *st)
+{
+	panel(PANEL_Y, PANEL_H, S_DISC, st->game_name ? st->game_name : "", st->sheet_pos);
+	ui_screen(12, LIST_Y - 4, UI_COVER_X - 16, PANEL_H - 28);
+	ui_screen(UI_COVER_X - 2, UI_COVER_Y - 2, UI_COVER_W + 4, UI_COVER_H + 4);
+	if (st->media) ui_rect(UI_COVER_X, UI_COVER_Y, UI_COVER_W, UI_COVER_H, 0);  // the layer below shows the video or the cover
+	else {
+		const char *t = T("no cover", "sem capa");
+		ui_sprite(S_DISC, UI_COVER_X + UI_COVER_W / 2 - 8, UI_COVER_Y + UI_COVER_H / 2 - 16);
+		ui_text(UI_COVER_X + (UI_COVER_W - ui_text_w(t)) / 2, UI_COVER_Y + UI_COVER_H / 2 + 4, t, P_K0);
+	}
+	sheet_rows(st);
+}
+
 static void about_screen(const struct ui_state *st)
 {
 	panel(PANEL_Y, PANEL_H, S_DISC, st->game_name ? st->game_name : "", T("about", "sobre"));
@@ -503,6 +547,7 @@ void ui_draw_rows(int screen, const struct ui_state *st)
 	case UI_GAME: game_rows(st); break;
 	case UI_CHEATS: cheats_rows(st); break;
 	case UI_ABOUT: about_rows(st); break;
+	case UI_SHEET: sheet_rows(st); break;
 	default: ui_draw(screen, st); return;
 	}
 }
@@ -532,6 +577,7 @@ void ui_draw(int screen, const struct ui_state *st)
 	case UI_GAME: game_screen(st); break;
 	case UI_CHEATS: cheats_screen(st); break;
 	case UI_ABOUT: about_screen(st); break;
+	case UI_SHEET: sheet_screen(st); break;
 	case UI_DRIVE: drive_screen(st); break;
 	case UI_KEYBOARD:
 		panel(PANEL_Y, PANEL_H, S_NET, st->field_label, 0);

@@ -128,7 +128,7 @@ FOOTERS = [("Enter", "START:Link"), ("Play", "Back", "L R:Page", "X:Options"), (
            ("Type", "Delete", "Back", "START:OK"), ("Connect", "Back", "L R:Tab"), ("Sign out", "Back", "L R:Tab"),
            ("Sign in", "Back", "L R:Tab"), ("Back up", "Back", "L R:Tab", "X:Delete"), ("Change", "Back", "L R:Tab"),
            ("Sync now", "Back", "L R:Tab", "X:Unlink"), ("Update", "Back", "L R:Tab", "X:Auto"),
-           ("On/off", "Back", "X:Look up"), ("Add", "Back"), ("Back", "UP DOWN:Scroll"), ("Open", "Back")]
+           ("Play", "Back", "L R:Game", "X:Options"), ("On/off", "Back", "X:Look up"), ("Add", "Back"), ("Back", "UP DOWN:Scroll"), ("Open", "Back")]
 
 
 def fits(texts, key_of, jersey, stock):

@@ -48,7 +48,7 @@ void ui_qr(int x, int y, const unsigned char *m, int n, int scale);  // m: n*n, 
 
 // What the screens show. The menu fills it from its own menus and from the Link.
 #define UI_ROWS 8
-enum { UI_LIST, UI_GAMES, UI_LINK, UI_WIFI, UI_RA, UI_SAVES, UI_KEYBOARD, UI_SETTINGS, UI_DRIVE, UI_GAME, UI_PLAYED, UI_CHEATS, UI_ABOUT, UI_SCREENS };
+enum { UI_LIST, UI_GAMES, UI_LINK, UI_WIFI, UI_RA, UI_SAVES, UI_KEYBOARD, UI_SETTINGS, UI_DRIVE, UI_GAME, UI_PLAYED, UI_CHEATS, UI_ABOUT, UI_SHEET, UI_SCREENS };
 enum { H_A = 1, H_B, H_C, H_KEY };  // a footer hint: one of the pad's buttons, or a key with its name (START, L/R)
 struct ui_hint { int button; const char *key, *text; };
 struct ui_net { const char *ssid; int level; int lock; };
@@ -79,6 +79,7 @@ struct ui_state {
 	int top;  // the first row on the screen of a list longer than it (UI_PLAYED, UI_CHEATS), the first line (UI_ABOUT)
 	struct ui_played played[UI_PLAYED_N]; int nplayed;
 	struct ui_cheat cheats[UI_CHEATS_N]; int ncheats, cheats_state;  // link_mail.h's CHEATS_*
+	int media; const char *sheet_pos, *about_source;  // a game's sheet: 1 its cover or 2 its video in the box, "3/36", ScreenScraper or not
 	int about_state; const char *about_title, *about_text;            // link_mail.h's ABOUT_*
 	int card_known, card[8];  // the card's settings (link_mail.h: SET_*); known: the Link has read them
 	const char *theme_name;

@@ -887,15 +887,15 @@ static void about_screen(const char *place, int index)
 }
 
 // X on a game of the list: its options (link_mail.h: REQ_GAME), the Link doing the work on the card.
-static void game_options(MENU_DESC *m)
+static void game_options(int index, const char *game)
 {
 	enum { ROW_FAV, ROW_RAM, ROW_COVER, ROW_CHEATS, ROW_ABOUT, ROW_REMOVE, ROWS };  // screens.c's GAME_ROWS
 	static char place[8], arg[12];
 	static char name[64], last[16];
-	int index = page * PAGE_ITEMS + m->current, confirm = 0, draw = 2;
+	int confirm = 0, draw = 2;
 	BGON = 0x0001;
 	snprintf(place, sizeof place, "%d", index);
-	copy(name, st.items[st.cur] ? st.items[st.cur] : "", sizeof name);
+	copy(name, game, sizeof name);
 	st.game_name = name;
 	st.game_known = 0, st.game_gid = 0, st.game_last = 0, st.cur = 0, st.status = 0, pending = 0;
 	ask(REQ_GAME, place, "", T("Asking the Link...", "Perguntando ao Link..."));
@@ -959,11 +959,172 @@ static void game_options(MENU_DESC *m)
 	BGON = layers;
 }
 
+// ---------------------------------------------------------------- a game's sheet: its video, what it is, A starts it
+
+// A game's video: /SAROO/video/<its folder>.ssv on the card (tools/videos.py makes them), read a frame at a time
+// by the MCU into the cartridge's RAM and copied into the cover's layer, in the cover's box. The file, big-endian:
+// "SSV1", width, height, frames a second, frames (u16 each), then at 0x20 its 256 colours (r, g, b), then at 0x320
+// the frames, a byte a pixel.
+#define VIDEO_BUF ((u8 *)0x22F50000)   // free cartridge RAM between the mailbox and the soft UART: 64 KB
+#define TEXT_BUF ((char *)0x22F4C000)  // and 16 KB below it: the game's text, when the card has one
+static struct { int w, h, every, frames, at, wait, x, y; char path[160]; } video;
+
+// The game's folder in the SAROO's list (IMGINFO: "folder", or "folder/file" on older firmwares).
+static void folder_of(int index, char *out, int n)
+{
+	int *paths = (int *)(IMGINFO_ADDR + 4);
+	copy(out, (char *)IMGINFO_ADDR + LE32(&paths[index]), n);
+	char *slash = strchr(out, '/');
+	if (slash) *slash = 0;
+}
+
+static int video_open(const char *folder)
+{
+	video.frames = 0;
+	snprintf(video.path, sizeof video.path, "/SAROO/video/%s.ssv", folder);
+	u8 *h = VIDEO_BUF;
+	if (read_file(video.path, 0, 0x320, h) != 0x320 || memcmp(h, "SSV1", 4)) return 0;
+	int w = h[4] << 8 | h[5], hh = h[6] << 8 | h[7], fps = h[8] << 8 | h[9], frames = h[10] << 8 | h[11];
+	if (!w || w > UI_COVER_W || !hh || hh > UI_COVER_H || w * hh > 0x10000 || !fps || !frames) return 0;
+	for (int i = 0; i < 256; i++) nbg1_set_cram(i, h[0x20 + i * 3], h[0x21 + i * 3], h[0x22 + i * 3]);
+	video.w = w, video.h = hh, video.frames = frames, video.at = 0, video.wait = 0;
+	video.every = fps >= 60 ? 1 : 60 / fps;
+	video.x = UI_COVER_X + (UI_COVER_W - w) / 2, video.y = UI_COVER_Y + (UI_COVER_H - hh) / 2;
+	PRINA = 0x0706, CCCTL = 0x0000, BGON = 0x0203;  // as main.c's gif_timer shows a cover: its layer over ours, in a window
+	vdp2_win0(1, 1, video.x, video.y, video.x + w - 1, video.y + hh - 1);
+	return 1;
+}
+
+static void video_frame(void)  // the next frame, at a vertical blank
+{
+	if (!video.frames || ++video.wait < video.every) return;
+	video.wait = 0;
+	int bytes = video.w * video.h;
+	if (read_file(video.path, 0x320 + video.at * bytes, bytes, VIDEO_BUF) != bytes) { video.frames = 0; return; }
+	u8 *dst = (u8 *)(VDP2_VRAM + 0x20000) + video.y * 512 + video.x, *src = VIDEO_BUF;
+	for (int y = 0; y < video.h; y++, dst += 512, src += video.w) scu_dmemcpy(dst, src, video.w, 2);
+	video.at = (video.at + 1) % video.frames;
+}
+
+// The sheet of the game at index (the SAROO's list). Returns the game it ends on, -1 when one was started.
+static int game_sheet(int index)
+{
+	enum { ROWS = 7 };  // screens.c's SHEET_ROWS
+	static char name[64], pos[16], place[8], last[16];
+	int total = LE32((u8 *)IMGINFO_ADDR), draw = 2, open = 1, about = 0, lines = 0;
+	for (;;) {
+		if (open) {
+			char folder[64];
+			open = 0, draw = 2, about = 0, lines = 0;
+			folder_of(index, folder, sizeof folder);
+			copy(name, folder, sizeof name);
+			snprintf(pos, sizeof pos, "%d/%d", index + 1, total);
+			snprintf(place, sizeof place, "%d", index);
+			st.game_name = name, st.sheet_pos = pos, st.top = 0, st.status = 0;
+			st.game_known = 0, st.game_gid = 0, st.game_last = 0;
+			mark(index, &st.achievements);
+			st.about_state = ABOUT_ASKING, st.about_source = 0;
+			char txt[160];  // the card's text of the game, from the same place as its video
+			snprintf(txt, sizeof txt, "/SAROO/video/%s.txt", folder);
+			int n = read_file(txt, 0, 0x3FFF, TEXT_BUF);
+			if (n > 0) TEXT_BUF[n] = 0, st.about_text = TEXT_BUF, st.about_state = ABOUT_FOUND, st.about_source = "ScreenScraper", about = 2;
+			pending = 0;
+			ask(REQ_GAME, place, "", "");
+			st.status = 0;
+			if (video_open(folder)) st.media = 2;
+			else {
+				cover_below();  // no video's frame left over the box: the cover's window comes back with the cover
+				BGON = layers;
+				st.media = st.cover;  // the list's cover, of this game or soon of it
+				SS_ARG = index, SS_CMD = SSCMD_SELECT;
+			}
+			screen = UI_SHEET;
+		}
+		if (draw) {
+			fill_link();
+			mb->game.gid[19] = mb->game.last[15] = 0;
+			if (RD(game.known) && RD(game.index) == (u32)index) {
+				st.game_known = 1;
+				st.game_gid = mb->game.gid;
+				st.game_secs = RD(game.secs);
+				copy(last, mb->game.last, sizeof last);
+				st.game_last = last;
+			}
+			if (about != 2 && st.about_state == ABOUT_ASKING && RD(about_index) == (u32)index && !pending) {  // asked, or before
+				st.about_state = RD(about_state);
+				mb->about_title[63] = mb->about_text[MAIL_ABOUT - 1] = 0;
+				st.about_text = mb->about_text;
+			}
+			lines = st.about_state == ABOUT_FOUND ? ui_wrap(0, 0, UI_COVER_X - 30, 0, st.about_text, 0, 0, 0) : 0;
+			for (int i = 0; i < 4; i++) st.hints[i].button = 0;
+			hint(0, H_A, 0, "Play", "Jogar");
+			hint(1, H_C, 0, "Back", "Voltar");
+			hint(2, H_KEY, "L R", "Game", "Jogo");
+			hint(3, H_KEY, "X", "Options", "Opções");
+			if (draw == 2) ui_draw(screen, &st);
+			else ui_draw_rows(screen, &st), ui_draw_footer(&st);
+			draw = 0;
+		}
+		u32 c = conio_getc();
+		if (!c) {
+			if (!vblank()) continue;
+			video_frame();
+			if (st.media != 2) {
+				int was = st.cover;
+				gif_timer();  // the cover, when the MCU has it
+				if (st.cover != was) st.media = st.cover, draw = 2;
+			}
+			if (tick() == 2) {
+				st.status = 0, draw = 1;
+				if (!about && st.about_state == ABOUT_ASKING && !pending && RD(about_index) != (u32)index)
+					ask(REQ_ABOUT, place, 0, ""), st.status = 0, about = 1;  // the game first, then what it is
+			}
+			continue;
+		}
+		if (BUTTON_DOWN(c, PAD_C)) break;
+		if (BUTTON_DOWN(c, PAD_A)) {
+			video.frames = 0;
+			launch(index);
+			return -1;
+		}
+		if (BUTTON_DOWN(c, PAD_X)) {
+			video.frames = 0;
+			game_options(index, name);
+			open = 1;
+			continue;
+		}
+		if ((BUTTON_DOWN(c, PAD_LT) || BUTTON_DOWN(c, PAD_LEFT) || BUTTON_DOWN(c, PAD_RT) || BUTTON_DOWN(c, PAD_RIGHT)) && total > 1) {
+			index = (index + (BUTTON_DOWN(c, PAD_LT) || BUTTON_DOWN(c, PAD_LEFT) ? total - 1 : 1)) % total;
+			open = 1;
+			continue;
+		}
+		int was = st.top;
+		if (BUTTON_DOWN(c, PAD_DOWN) && st.top + ROWS < lines) st.top += ROWS;
+		if (BUTTON_DOWN(c, PAD_UP) && st.top) st.top -= ROWS;
+		if (st.top != was) draw = 1;
+	}
+	video.frames = 0;
+	cover_below(), st.cover = 0;  // the list asks for its cover again
+	st.status = 0;
+	return index;
+}
+
 // menu_run's keys before the menu's own: START opens the Link's screens. True: the menu is to be drawn again.
 int link_key(MENU_DESC *m, u32 ctrl)
 {
 	if (m == &sel_menu && screen == UI_GAMES && BUTTON_DOWN(ctrl, PAD_X) && m->num) {
-		game_options(m);
+		game_options(page * PAGE_ITEMS + m->current, st.items[st.cur] ? st.items[st.cur] : "");
+		return 1;
+	}
+	if (m == &sel_menu && screen == UI_GAMES && BUTTON_DOWN(ctrl, PAD_A) && m->num) {  // the game's sheet; its A starts it
+		int to = game_sheet(page * PAGE_ITEMS + m->current);
+		if (to < 0) return 1;
+		if (to / PAGE_ITEMS != page && total_page > 1) {  // the list on the sheet's game: its page (main.c makes it)...
+			page = to / PAGE_ITEMS - 1;
+			m->handle((PAD_RT << 16) | PAD_RT);
+		}
+		m->current = to % PAGE_ITEMS < m->num ? to % PAGE_ITEMS : 0;  // ...and its row, with its cover
+		SS_ARG = page * PAGE_ITEMS + m->current, SS_CMD = SSCMD_SELECT;
 		return 1;
 	}
 	if (m == &main_menu && BUTTON_DOWN(ctrl, PAD_LT)) return 1;  // the SAROO's L (next language, not saved): Settings does it

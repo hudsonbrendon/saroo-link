@@ -142,7 +142,7 @@ int main(int argc, char **argv)
 	struct ui_hint game_hints[4] = {{H_A, 0, T("Play", "Jogar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Page", "Página")}, {H_KEY, "X", T("Options", "Opções")}};
 	struct ui_hint link_hints[4] = {{H_A, 0, T("Change", "Trocar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}};  // Settings'
 	struct ui_hint key_hints[4] = {{H_A, 0, T("Type", "Digitar")}, {H_B, 0, T("Delete", "Apagar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "START", "OK"}};
-	static const char *const names[UI_SCREENS] = {"0-menu", "1-games", "2-link", "3-wifi", "4-retroachievements", "5-saves", "6-keyboard", "7-settings", "8-drive", "9-game", "10-played", "11-cheats", "12-about"};
+	static const char *const names[UI_SCREENS] = {"0-menu", "1-games", "2-link", "3-wifi", "4-retroachievements", "5-saves", "6-keyboard", "7-settings", "8-drive", "9-game", "10-played", "11-cheats", "12-about", "13-sheet"};
 	for (int s = 0; s < UI_SCREENS; s++) {
 		char path[512];
 		if (s == UI_PLAYED) continue;  // drawn by no tab now
@@ -166,6 +166,10 @@ int main(int argc, char **argv)
 		} else if (s == UI_PLAYED) {
 			struct ui_hint h[4] = {{H_A, 0, T("Play", "Jogar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}};
 			memcpy(st.hints, h, sizeof st.hints);
+		} else if (s == UI_SHEET) {
+			struct ui_hint h[4] = {{H_A, 0, T("Play", "Jogar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Game", "Jogo")}, {H_KEY, "X", T("Options", "Opções")}};
+			memcpy(st.hints, h, sizeof st.hints);
+			st.game_name = "Daytona USA", st.sheet_pos = "6/36", st.media = 2, st.game_known = 1, st.game_secs = 7860, st.achievements = 12, st.top = 0;
 		} else if (s == UI_CHEATS) {
 			struct ui_hint h[4] = {{H_A, 0, T("On/off", "Liga/desliga")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "X", T("Look up", "Procurar")}};
 			memcpy(st.hints, h, sizeof st.hints);
@@ -183,6 +187,10 @@ int main(int argc, char **argv)
 			memcpy(st.hints, h, sizeof st.hints);
 		} else memcpy(st.hints, s == UI_KEYBOARD ? key_hints : link_hints, sizeof st.hints);
 		ui_draw(s, &st);
+		if (s == UI_SHEET) {  // the video plays in the cover's box, 128x96
+			const char *t = T("the game's video", "vídeo do jogo");
+			ui_text(UI_COVER_X + (UI_COVER_W - ui_text_w(t)) / 2, UI_COVER_Y + UI_COVER_H / 2 - 8, t, P_SOFT);
+		}
 		if (s == UI_GAMES) {
 			const char *t = T("the game's cover", "capa do jogo");
 			ui_text(UI_COVER_X + (UI_COVER_W - ui_text_w(t)) / 2, UI_COVER_Y + UI_COVER_H / 2 - 8, t, P_SOFT);
