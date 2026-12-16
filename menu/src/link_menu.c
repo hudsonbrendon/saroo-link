@@ -115,6 +115,7 @@ static void link_init(void)
 	ui_fb = (u8 *)VDP2_VRAM;
 	ui_pitch = 512;
 	if (RD(magic) != MAIL_MAGIC) memset(mb, 0, sizeof *mb);  // power on: whatever the SDRAM held
+	last_beat = RD(beat);  // the Link's last beat before this boot is no sign of it: only a new one is (tick)
 	WR(frames, 0);
 	WR(cmd_done, RD(cmd_seq));  // nothing asked before this boot is done now
 	WR(screen, SCREEN_MENU);
