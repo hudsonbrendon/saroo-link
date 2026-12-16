@@ -64,7 +64,7 @@ struct ui_state {
 	int rssi, ra_points, ra_games, games_total;
 	// lists (the SAROO's menus, the games)
 	const char *title, *right, *note; int icon;  // note: a small line at the panel's foot (the versions)
-	const char *items[UI_ITEMS]; int marks[UI_ITEMS], stars[UI_ITEMS]; int n, cur, split;  // split: the boot menu, the Link's rows from there on  // marks: 0 none, 1 disc, 2 trophy; stars: a favourite
+	const char *items[UI_ITEMS]; int marks[UI_ITEMS], stars[UI_ITEMS]; int n, cur, split;  // marks: 0 none, 1 disc, 2 trophy; stars: a favourite
 	const char *serial; int achievements; int cover;  // the selected game; cover: the MCU sent its picture
 	struct ui_net nets[8]; int nnets;
 	const char *field_label, *field; int key_row, key_col, shift;

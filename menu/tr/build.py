@@ -122,7 +122,7 @@ ROOM = {
     64: "in use|block|blocks|no cover",
     48: "Shift|Space|Delete|OK",  # the keyboard's keys
 }
-TABS = ["Link", "Played", "Wi-Fi", "Trophies", "Saves", "Drive", "Settings"]  # rows of the boot menu
+TABS = ["Link", "Played", "Wi-Fi", "Trophies", "Saves", "Drive", "Settings"]  # the boot menu's second column: 147 - 12 - 4
 # The footer's hints that show together (link_menu.c): the pad's buttons from the left, the named keys from the right.
 FOOTERS = [("Enter",), ("Play", "Back", "L R:Page", "X:Options"), ("Open", "Back"),
            ("Type", "Delete", "Back", "START:OK"), ("Connect", "Back"), ("Sign out", "Back"),
@@ -143,8 +143,8 @@ def fits(texts, key_of, jersey, stock):
         if w(t) > px:
             said.append(f"{key_of[pair]!r}: {t!r} is {w(t)} pixels wide, of {px}")
     for n in TABS:
-        if w(by_en[n]) > 280:
-            said.append(f"the menu's row {by_en[n]!r} is {w(by_en[n])} pixels wide, of 280")
+        if w(by_en[n]) > 131:
+            said.append(f"the menu's row {by_en[n]!r} is {w(by_en[n])} pixels wide, of 131")
     for hints in FOOTERS:
         left, right = 10, 310
         for h in hints:
