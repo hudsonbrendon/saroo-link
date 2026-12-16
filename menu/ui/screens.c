@@ -24,7 +24,8 @@ static void header(const struct ui_state *st)
 {
 	ui_sprite(S_LOGO, 10, 6);
 	ui_sprite(S_WORDMARK, 48, 8);
-	if (st->link) ui_text(50, 24, "LINK", P_GOLD);
+	int online = st->link && st->ssid;  // the Link on the Wi-Fi: the games' pages, achievements and saves reach the internet
+	ui_text(50, 24, online ? T("Connected", "Conectado") : T("Disconnected", "Desconectado"), online ? P_GOLD : P_SOFT);
 	int x = 310;
 	if (st->clock) { ui_text_right(x, 4, st->clock, P_PALE); x -= ui_text_w(st->clock) + 8; }
 	if (st->link) {

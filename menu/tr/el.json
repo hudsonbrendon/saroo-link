@@ -209,5 +209,7 @@
  "%d cheats added, all off.": "Προστέθηκαν %d, ανενεργά.",
  "Off.": "Ανενεργό.",
  "On: written into the game while it runs.": "Ενεργό: γράφεται στο παιχνίδι.",
- "Game": "Παιχν."
+ "Game": "Παιχν.",
+ "Connected": "Συνδεδεμένο",
+ "Disconnected": "Εκτός σύνδεσης"
 }

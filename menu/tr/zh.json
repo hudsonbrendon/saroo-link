@@ -209,5 +209,7 @@
  "%d cheats added, all off.": "已添加 %d 个,全部关闭。",
  "Off.": "已关闭。",
  "On: written into the game while it runs.": "已开启:游戏运行时写入。",
- "Game": "游戏"
+ "Game": "游戏",
+ "Connected": "已连接",
+ "Disconnected": "未连接"
 }

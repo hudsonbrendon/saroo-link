@@ -209,5 +209,7 @@
  "%d cheats added, all off.": "Dodano %d kodów, wyłączone.",
  "Off.": "Wyłączony.",
  "On: written into the game while it runs.": "Włączony: trafia do gry w trakcie.",
- "Game": "Gra"
+ "Game": "Gra",
+ "Connected": "Połączono",
+ "Disconnected": "Rozłączono"
 }

@@ -386,16 +386,16 @@ static void fill_menu(MENU_DESC *m)
 	for (int i = 0; i < 4; i++) st.hints[i].button = 0;
 	if (m == &main_menu) {
 		hint(0, H_A, 0, "Enter", "Entrar");
-		hint(1, H_KEY, "START", "Link", "Link");
+		hint(1, H_KEY, "START", "Settings", "Ajustes");
 	} else if (games) {
-		hint(0, H_A, 0, "Play", "Jogar");
+		hint(0, H_A, 0, "Open", "Abrir");  // its sheet (game_sheet), where A plays
 		hint(1, H_C, 0, "Back", "Voltar");
 		hint(2, H_KEY, "L R", "Page", "Página");
 		hint(3, H_KEY, "X", "Options", "Opções");  // START still opens the Link
 	} else {
 		hint(0, H_A, 0, "Open", "Abrir");
 		hint(1, H_C, 0, "Back", "Voltar");
-		hint(2, H_KEY, "START", "Link", "Link");
+		hint(2, H_KEY, "START", "Settings", "Ajustes");
 	}
 }
 

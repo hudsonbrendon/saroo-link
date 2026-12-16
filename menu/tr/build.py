@@ -105,6 +105,7 @@ ROOM = {
          "|Your saves, copied by|themselves to your Drive.|Scan to link the account"
          "|on the Link's page.|Or press A: a code here.|Something went wrong.|never played",  # beside a QR; the time played
     126: "open on a phone|your profile|sign in by phone|scan to open|open the folder|link by phone",  # under a QR
+    120: "Connected|Disconnected",  # header(): under the wordmark, left of the address
     112: "%s is out|by hand|connected|not answering|signed out|%d of %d|%d in the copy|%s in the Drive|sending|listing|restoring",  # line()'s value
     150: "Language|Theme|Game order|Menu music|Menu picture|Firmware updates|Remove from the card|Cover|Expansion RAM|no achievements"
          "|Favourite|Cheats|About the game",

@@ -209,5 +209,7 @@
  "%d cheats added, all off.": "%d fusk tillagda, alla av.",
  "Off.": "Av.",
  "On: written into the game while it runs.": "På: skrivs in medan spelet körs.",
- "Game": "Spel"
+ "Game": "Spel",
+ "Connected": "Ansluten",
+ "Disconnected": "Frånkopplad"
 }

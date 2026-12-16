@@ -209,5 +209,7 @@
  "%d cheats added, all off.": "Добавлено %d, все выключены.",
  "Off.": "Выключен.",
  "On: written into the game while it runs.": "Включён: пишется в игру во время игры.",
- "Game": "Игра"
+ "Game": "Игра",
+ "Connected": "Подключено",
+ "Disconnected": "Нет связи"
 }

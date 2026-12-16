@@ -209,5 +209,7 @@
  "%d cheats added, all off.": "%d 件追加(すべてオフ)。",
  "Off.": "オフ。",
  "On: written into the game while it runs.": "オン:ゲーム中に書き込みます。",
- "Game": "ゲーム"
+ "Game": "ゲーム",
+ "Connected": "接続中",
+ "Disconnected": "未接続"
 }
