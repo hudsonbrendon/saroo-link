@@ -138,11 +138,9 @@ int main(int argc, char **argv)
 	                                    "Radiant Silvergun", "Sega Rally Championship", "Sonic R", "The King of Fighters '97", "Virtua Fighter 2"};
 	static const char *const main_pt[] = {"Escolher jogo", "Tocador de CD", "Rodar CD do drive", "Rodar binário", "Console serial"};
 	static const char *const main_en[] = {"Select game", "CD player", "Run CD from drive", "Run binary", "Serial console"};
-	const char *main_link[7] = {T("Settings", "Ajustes"), T("Drive", "Drive"), T("Saves", "Saves"), T("Trophies", "Conquistas"),
-	                            T("Wi-Fi", "Wi-Fi"), T("Played", "Jogados"), T("Link", "Link")};  // link_menu.c's tab_row
-	struct ui_hint list_hints[4] = {{H_A, 0, T("Enter", "Entrar")}};
+	struct ui_hint list_hints[4] = {{H_A, 0, T("Enter", "Entrar")}, {H_KEY, "START", "Link"}};
 	struct ui_hint game_hints[4] = {{H_A, 0, T("Play", "Jogar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Page", "Página")}, {H_KEY, "X", T("Options", "Opções")}};
-	struct ui_hint link_hints[4] = {{H_A, 0, T("Change", "Trocar")}, {H_C, 0, T("Back", "Voltar")}};  // Settings'
+	struct ui_hint link_hints[4] = {{H_A, 0, T("Change", "Trocar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}};  // Settings'
 	struct ui_hint key_hints[4] = {{H_A, 0, T("Type", "Digitar")}, {H_B, 0, T("Delete", "Apagar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "START", "OK"}};
 	static const char *const names[UI_SCREENS] = {"0-menu", "1-games", "2-link", "3-wifi", "4-retroachievements", "5-saves", "6-keyboard", "7-settings", "8-drive", "9-game", "10-played", "11-cheats", "12-about"};
 	for (int s = 0; s < UI_SCREENS; s++) {
@@ -150,24 +148,22 @@ int main(int argc, char **argv)
 		memset(fb, 0, sizeof fb);
 		st.cur = 0;
 		if (s == UI_LIST) {
-			st.title = "SAROO", st.right = "v0.9", st.icon = S_CART, st.n = 12, st.split = 5;
-			st.note = "MCU:261214        SS:261214        FPGA:11";
-			for (int i = 0; i < 12; i++) st.items[i] = i < 5 ? (pt ? main_pt[i] : main_en[i]) : main_link[i - 5], st.marks[i] = 0, st.stars[i] = 0;
+			st.title = "SAROO", st.right = "v0.9", st.icon = S_CART, st.n = 5;
+			for (int i = 0; i < 5; i++) st.items[i] = pt ? main_pt[i] : main_en[i], st.marks[i] = 0, st.stars[i] = 0;
 			memcpy(st.hints, list_hints, sizeof st.hints);
 		} else if (s == UI_GAMES) {
-			st.split = 0, st.note = 0;
 			st.title = T("Games on the card", "Jogos no cartão"), st.right = "1/4", st.icon = S_DISC, st.n = 8;
 			st.serial = "MK-81005", st.achievements = 12, st.cover = 1;
 			for (int i = 0; i < 8; i++) st.items[i] = games[i], st.marks[i] = i == 4 ? 1 : 2, st.stars[i] = i == 0 || i == 3;
 			memcpy(st.hints, game_hints, sizeof st.hints);
 		} else if (s == UI_SAVES) {
-			struct ui_hint h[4] = {{H_A, 0, T("Back up", "Copiar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "X", T("Delete", "Apagar")}};
+			struct ui_hint h[4] = {{H_A, 0, T("Back up", "Copiar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}, {H_KEY, "X", T("Delete", "Apagar")}};
 			memcpy(st.hints, h, sizeof st.hints);
 		} else if (s == UI_GAME) {
 			struct ui_hint h[4] = {{H_A, 0, T("Change", "Trocar")}, {H_C, 0, T("Back", "Voltar")}};
 			memcpy(st.hints, h, sizeof st.hints);
 		} else if (s == UI_PLAYED) {
-			struct ui_hint h[4] = {{H_A, 0, T("Play", "Jogar")}, {H_C, 0, T("Back", "Voltar")}};
+			struct ui_hint h[4] = {{H_A, 0, T("Play", "Jogar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}};
 			memcpy(st.hints, h, sizeof st.hints);
 		} else if (s == UI_CHEATS) {
 			struct ui_hint h[4] = {{H_A, 0, T("On/off", "Liga/desliga")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "X", T("Look up", "Procurar")}};
@@ -176,13 +172,13 @@ int main(int argc, char **argv)
 			struct ui_hint h[4] = {{H_C, 0, T("Back", "Voltar")}, {H_KEY, "UP DOWN", T("Scroll", "Rolar")}};
 			memcpy(st.hints, h, sizeof st.hints);
 		} else if (s == UI_DRIVE) {
-			struct ui_hint h[4] = {{H_C, 0, T("Back", "Voltar")}};
+			struct ui_hint h[4] = {{H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}};
 			memcpy(st.hints, h, sizeof st.hints);
 		} else if (s == UI_LINK) {
-			struct ui_hint h[4] = {{H_A, 0, T("Update", "Atualizar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "X", "Auto"}};
+			struct ui_hint h[4] = {{H_A, 0, T("Update", "Atualizar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}, {H_KEY, "X", "Auto"}};
 			memcpy(st.hints, h, sizeof st.hints);
 		} else if (s == UI_WIFI || s == UI_RA) {
-			struct ui_hint h[4] = {{H_A, 0, s == UI_WIFI ? T("Connect", "Conectar") : T("Sign out", "Sair")}, {H_C, 0, T("Back", "Voltar")}};
+			struct ui_hint h[4] = {{H_A, 0, s == UI_WIFI ? T("Connect", "Conectar") : T("Sign out", "Sair")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}};
 			memcpy(st.hints, h, sizeof st.hints);
 		} else memcpy(st.hints, s == UI_KEYBOARD ? key_hints : link_hints, sizeof st.hints);
 		ui_draw(s, &st);
@@ -218,11 +214,6 @@ int main(int argc, char **argv)
 			st.cheats_state = 1, st.ncheats = 5;
 			memcpy(st.cheats, kept, sizeof kept);
 		}
-		if (s == UI_LIST) {  // and on a row of the Link's
-			st.cur = 8;
-			memset(fb, 0, sizeof fb), ui_draw(s, &st);
-			snprintf(path, sizeof path, "%s/0-menu-link.png", dir), png(path);
-		}
 		if (s == UI_LINK) {  // and with a newer firmware out, and on automatic
 			char out[160];
 			snprintf(out, sizeof out, T("%s is out. Press A to install it.", "Saiu a %s. Aperte A pra instalar."), "0.3.0");
@@ -248,7 +239,7 @@ int main(int argc, char **argv)
 		if (s == UI_RA || s == UI_DRIVE) {  // and signed out: the QR is the Link's page
 			const char *user = st.ra_user;
 			int state = st.drive_state;
-			struct ui_hint h[4] = {{H_A, 0, s == UI_RA ? T("Sign in", "Entrar") : T("Connect", "Conectar")}, {H_C, 0, T("Back", "Voltar")}};
+			struct ui_hint h[4] = {{H_A, 0, s == UI_RA ? T("Sign in", "Entrar") : T("Connect", "Conectar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}};
 			memcpy(st.hints, h, sizeof st.hints);
 			st.ra_user = 0, st.drive_state = 0;
 			memset(fb, 0, sizeof fb);
@@ -259,7 +250,7 @@ int main(int argc, char **argv)
 		}
 		if (s == UI_DRIVE) {  // and once signed in
 			st.drive_state = 3;
-			struct ui_hint h[4] = {{H_A, 0, T("Sync now", "Sincronizar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "X", T("Unlink", "Sair")}};
+			struct ui_hint h[4] = {{H_A, 0, T("Sync now", "Sincronizar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}, {H_KEY, "X", T("Unlink", "Sair")}};
 			memcpy(st.hints, h, sizeof st.hints);
 			memset(fb, 0, sizeof fb);
 			ui_draw(s, &st);
@@ -281,8 +272,8 @@ int main(int argc, char **argv)
 		for (int s = 0; s < 2; s++) {
 			st.cur = s;
 			if (!s) {
-				st.title = "SAROO", st.right = "v0.9", st.icon = S_CART, st.n = 12, st.split = 5;
-				for (int i = 0; i < 12; i++) st.items[i] = i < 5 ? (pt ? main_pt[i] : main_en[i]) : main_link[i - 5], st.marks[i] = 0, st.stars[i] = 0;
+				st.title = "SAROO", st.right = "v0.9", st.icon = S_CART, st.n = 5;
+				for (int i = 0; i < 5; i++) st.items[i] = pt ? main_pt[i] : main_en[i], st.marks[i] = 0, st.stars[i] = 0;
 				memcpy(st.hints, list_hints, sizeof st.hints);
 			} else memcpy(st.hints, link_hints, sizeof st.hints);
 			memset(fb, 0, sizeof fb);

@@ -113,7 +113,7 @@ ROOM = {
     200: "Wi-Fi networks|Saves on the card|Settings|Searching...|No saves on the card yet.|Played lately",
     284: "Applies now, and is saved on the card.|Saved on the card, for the next power-on.|The folder and every file in it."
          "|A removes it. A new one: by the web page.|The RAM cartridge the game wants.|Gone at the next power-on."
-         "|Counts from its next start.|A marks it: Played, in the menu, lists|favourites first."
+         "|Counts from its next start.|A marks it: the Played tab (START) lists|favourites first."
          "|Action Replay codes, written into the game|while it runs. Its achievements wait.|What Wikipedia says of it."
          "|No cheats kept for this game yet.|Press X to look them up in|libretro-database's lists, or type|them on the Link's page."
          "|On ones go into the game as it runs.|Looking it up on Wikipedia...|Wikipedia has nothing on it."
@@ -122,12 +122,12 @@ ROOM = {
     64: "in use|block|blocks|no cover",
     48: "Shift|Space|Delete|OK",  # the keyboard's keys
 }
-TABS = ["Link", "Played", "Wi-Fi", "Trophies", "Saves", "Drive", "Settings"]  # the boot menu's second column: 147 - 12 - 4
+TABS = ["Link", "Played", "Wi-Fi", "Trophies", "Saves", "Drive", "Settings"]  # tabs(): 8 + (w + 8 + 2) each; those past 304 scroll
 # The footer's hints that show together (link_menu.c): the pad's buttons from the left, the named keys from the right.
-FOOTERS = [("Enter",), ("Play", "Back", "L R:Page", "X:Options"), ("Open", "Back"),
-           ("Type", "Delete", "Back", "START:OK"), ("Connect", "Back"), ("Sign out", "Back"),
-           ("Sign in", "Back"), ("Back up", "Back", "X:Delete"), ("Change", "Back"),
-           ("Sync now", "Back", "X:Unlink"), ("Update", "Back", "X:Auto"), ("Play", "Back"),
+FOOTERS = [("Enter", "START:Link"), ("Play", "Back", "L R:Page", "X:Options"), ("Open", "Back", "START:Link"),
+           ("Type", "Delete", "Back", "START:OK"), ("Connect", "Back", "L R:Tab"), ("Sign out", "Back", "L R:Tab"),
+           ("Sign in", "Back", "L R:Tab"), ("Back up", "Back", "L R:Tab", "X:Delete"), ("Change", "Back", "L R:Tab"),
+           ("Sync now", "Back", "L R:Tab", "X:Unlink"), ("Update", "Back", "L R:Tab", "X:Auto"), ("Play", "Back", "L R:Tab"),
            ("On/off", "Back", "X:Look up"), ("Add", "Back"), ("Back", "UP DOWN:Scroll"), ("Open", "Back")]
 
 
@@ -142,9 +142,9 @@ def fits(texts, key_of, jersey, stock):
         px = room.get(pair[0], 296)
         if w(t) > px:
             said.append(f"{key_of[pair]!r}: {t!r} is {w(t)} pixels wide, of {px}")
-    for n in TABS:
-        if w(by_en[n]) > 131:
-            said.append(f"the menu's row {by_en[n]!r} is {w(by_en[n])} pixels wide, of 131")
+    for n in TABS:  # the tabs scroll, but each with its neighbours in sight
+        if w(by_en[n]) > 90:
+            said.append(f"the tab {by_en[n]!r} is {w(by_en[n])} pixels wide, of 90")
     for hints in FOOTERS:
         left, right = 10, 310
         for h in hints:

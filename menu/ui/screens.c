@@ -10,6 +10,8 @@
 #define PANEL_H 166
 #define ROW 14
 #define LIST_Y (PANEL_Y + 28)  // the first row of a list
+#define TAB_Y (PANEL_Y + 18)   // the Link's screens: a row of tabs above their panel
+#define TAB_H (PANEL_H - 18)
 #define FOOT_Y 219
 
 static int differ(const char *a, const char *b)
@@ -72,19 +74,15 @@ static void row_sel(int x, int y, int w)
 }
 
 // The rows of a list in a box from x, w wide: what moves with the cursor.
-// split: the rows from there on go in a second column (the boot menu: the Link's beside the SAROO's).
 static void rows(const struct ui_state *st, int x, int w)
 {
 	ui_rect(x, LIST_Y - 2, w, UI_ROWS * ROW + 3, P_SCREEN);
-	int cw = st->split ? w / 2 - 1 : w;
-	if (st->split) ui_rect(x + cw, LIST_Y - 2, w - 2 * cw, UI_ROWS * ROW + 3, P_K3);
 	for (int i = 0; i < st->n; i++) {
-		int right = st->split && i >= st->split, y = LIST_Y + (right ? i - st->split : i) * ROW;
-		int cx = right ? x + w - cw : x, tx = cx + 12;
-		if (i == st->cur) row_sel(cx, y, cw);
+		int y = LIST_Y + i * ROW, tx = x + 12;
+		if (i == st->cur) row_sel(x, y, w);
 		if (st->marks[i]) { ui_sprite(st->marks[i] == 2 ? S_TROPHY8 : S_DISC8, tx, y + 4); tx += 12; }
 		if (st->stars[i]) { ui_sprite(S_STAR8, tx, y + 4); tx += 12; }
-		ui_text_fit(tx, y, st->items[i], i == st->cur ? P_GOLD : P_PALE, cx + cw - tx - 4);
+		ui_text_fit(tx, y, st->items[i], i == st->cur ? P_GOLD : P_PALE, x + w - tx - 4);
 	}
 }
 
@@ -112,6 +110,27 @@ static void game_info(const struct ui_state *st)
 	if (st->serial) ui_text_right(174, y, st->serial, P_SOFT);
 }
 
+// The Link's screens share a row of tabs: L and R go from one to the next.
+static void tabs(int on)
+{
+	static const char *const name[7][2] = {TR2("Link", "Link"), TR2("Played", "Jogados"), TR2("Wi-Fi", "Wi-Fi"), TR2("Trophies", "Conquistas"),
+	                                       TR2("Saves", "Saves"), TR2("Drive", "Drive"), TR2("Settings", "Ajustes")};
+	int w[7], first = 0, x = 8;
+	for (int i = 0; i < 7; i++) w[i] = ui_text_w(ui_tr(name[i][0], name[i][1])) + 8;
+	for (int sum = 1; first < on; first++, sum = 1) {  // seven may not fit: from the first that leaves the one on in sight
+		for (int i = first; i <= on; i++) sum += w[i] + 2;
+		if (sum + (on < 6 ? 12 : 0) <= 304) break;
+	}
+	if (first) ui_text(x, PANEL_Y - 2, "<", P_SOFT), x += 8;
+	for (int i = first; i < 7; i++) {
+		const char *t = ui_tr(name[i][0], name[i][1]);
+		if (x + w[i] > (i < 6 ? 304 : 312)) { ui_text(305, PANEL_Y - 2, ">", P_SOFT); break; }
+		ui_key(x, PANEL_Y - 2, w[i], 17, i == on);
+		ui_text(x + 7, PANEL_Y - 2, t, i == on ? P_GOLD : P_PALE);
+		x += w[i] + 2;
+	}
+}
+
 static void line_w(int y, const char *name, const char *value, int c, int w)
 {
 	ui_text(18, y, name, P_SOFT);
@@ -125,19 +144,20 @@ static void qr(const struct ui_state *st, const char *caption)
 {
 	if (!st->qr_n) return;
 	int s = (st->qr_n + 4) * 3 > 100 ? 2 : 3, q = (st->qr_n + 4) * s;
-	ui_qr(306 - q, PANEL_Y + 28, st->qr, st->qr_n, s);
+	ui_qr(306 - q, TAB_Y + 28, st->qr, st->qr_n, s);
 	int w = ui_text_w(caption), x = 306 - q / 2 - w / 2;
-	ui_text(x + w > 304 ? 304 - w : x, PANEL_Y + 30 + q, caption, P_SOFT);
+	ui_text(x + w > 304 ? 304 - w : x, TAB_Y + 30 + q, caption, P_SOFT);
 }
 
 static void link_screen(const struct ui_state *st)
 {
-	panel(PANEL_Y, PANEL_H, S_CART, "SAROO Link", st->version);
+	tabs(0);
+	panel(TAB_Y, TAB_H, S_CART, "SAROO Link", st->version);
 	char sig[24], up[64];
 	const char *u = st->update & 1 ? T("automatic", "automática") : T("by hand", "manual");
 	if (st->update & 2) snprintf(up, sizeof up, T("%s is out", "%s disponível"), st->latest ? st->latest : ""), u = up;
 	snprintf(sig, sizeof sig, "%d dBm", st->rssi);
-	int y = PANEL_Y + 30;
+	int y = TAB_Y + 30;
 	line(y, T("Status", "Estado"), st->link ? T("connected", "conectado") : T("not answering", "sem resposta"), st->link ? P_A : P_BAD); y += ROW + 3;
 	line(y, T("Network", "Rede"), st->ssid ? st->ssid : "-", P_PALE); y += ROW + 3;
 	line(y, T("Address", "Endereço"), st->ip ? st->ip : "-", P_PALE); y += ROW + 3;
@@ -153,10 +173,10 @@ static void link_screen(const struct ui_state *st)
 
 static void wifi_rows(const struct ui_state *st)
 {
-	ui_rect(14, PANEL_Y + 28, 292, PANEL_H - 34, P_SCREEN);
-	if (!st->nnets) ui_text(24, PANEL_Y + 32, T("Searching...", "Procurando..."), P_K0);
+	ui_rect(14, TAB_Y + 28, 292, TAB_H - 34, P_SCREEN);
+	if (!st->nnets) ui_text(24, TAB_Y + 32, T("Searching...", "Procurando..."), P_K0);
 	for (int i = 0; i < st->nnets; i++) {
-		int y = PANEL_Y + 30 + i * ROW;
+		int y = TAB_Y + 30 + i * ROW;
 		if (i == st->cur) row_sel(14, y, 292);
 		ui_sprite(S_BARS0 + st->nets[i].level, 28, y + 3);
 		ui_text_fit(46, y, st->nets[i].ssid, i == st->cur ? P_GOLD : P_PALE, 200);
@@ -167,8 +187,9 @@ static void wifi_rows(const struct ui_state *st)
 
 static void wifi_screen(const struct ui_state *st)
 {
-	panel(PANEL_Y, PANEL_H, S_NET, T("Wi-Fi networks", "Redes Wi-Fi"), st->ssid);
-	ui_screen(12, PANEL_Y + 26, 296, PANEL_H - 30);
+	tabs(2);
+	panel(TAB_Y, TAB_H, S_NET, T("Wi-Fi networks", "Redes Wi-Fi"), st->ssid);
+	ui_screen(12, TAB_Y + 26, 296, TAB_H - 30);
 	wifi_rows(st);
 }
 
@@ -201,11 +222,12 @@ static void keyboard_rows(const struct ui_state *st)
 
 static void ra_screen(const struct ui_state *st)
 {
-	panel(PANEL_Y, PANEL_H, S_TROPHY, "RetroAchievements", "softcore");
+	tabs(3);
+	panel(TAB_Y, TAB_H, S_TROPHY, "RetroAchievements", "softcore");
 	char pts[16], games[40];
 	snprintf(pts, sizeof pts, "%d", st->ra_points);
 	snprintf(games, sizeof games, T("%d of %d", "%d de %d"), st->ra_games, st->games_total);
-	int y = PANEL_Y + 30;
+	int y = TAB_Y + 30;
 	line(y, T("Account", "Conta"), st->ra_user ? st->ra_user : T("signed out", "sem login"), st->ra_user ? P_GOLD : P_K0); y += ROW + 3;
 	if (st->ra_user) { line(y, T("Points", "Pontos"), pts, P_PALE); y += ROW + 3; }
 	if (st->games_total) { line(y, T("Games", "Jogos"), games, P_PALE); y += ROW + 3; }
@@ -222,10 +244,10 @@ static void ra_screen(const struct ui_state *st)
 
 static void saves_rows(const struct ui_state *st)
 {
-	ui_rect(14, PANEL_Y + 28, 292, PANEL_H - 34, P_SCREEN);
-	if (!st->nsaves) ui_text(24, PANEL_Y + 32, T("No saves on the card yet.", "Nenhum save no cartão ainda."), P_K0);
+	ui_rect(14, TAB_Y + 28, 292, TAB_H - 34, P_SCREEN);
+	if (!st->nsaves) ui_text(24, TAB_Y + 32, T("No saves on the card yet.", "Nenhum save no cartão ainda."), P_K0);
 	for (int i = 0; i < st->nsaves; i++) {
-		int y = PANEL_Y + 30 + i * ROW;
+		int y = TAB_Y + 30 + i * ROW;
 		char b[48];
 		if (i == st->cur) row_sel(14, y, 292);
 		ui_text_fit(28, y, st->saves[i].name, i == st->cur ? P_GOLD : P_PALE, 118);
@@ -239,8 +261,9 @@ static void saves_screen(const struct ui_state *st)
 {
 	char right[32];
 	snprintf(right, sizeof right, "%d KB", st->save_bytes / 1024);
-	panel(PANEL_Y, PANEL_H, S_SAVE, T("Saves on the card", "Saves do cartão"), st->save_bytes ? right : 0);
-	ui_screen(12, PANEL_Y + 26, 296, PANEL_H - 30);
+	tabs(4);
+	panel(TAB_Y, TAB_H, S_SAVE, T("Saves on the card", "Saves do cartão"), st->save_bytes ? right : 0);
+	ui_screen(12, TAB_Y + 26, 296, TAB_H - 30);
 	saves_rows(st);
 }
 
@@ -261,24 +284,25 @@ static void settings_rows(const struct ui_state *st)
 		v[4] = ui_tr(p[0], p[1]);
 		v[5] = st->card[1] ? T("automatic", "automática") : T("off", "desligada");
 	}
-	ui_rect(14, PANEL_Y + 28, 292, PANEL_H - 34, P_SCREEN);
+	ui_rect(14, TAB_Y + 28, 292, TAB_H - 34, P_SCREEN);
 	for (int i = 0; i < 6; i++) {
-		int y = PANEL_Y + 29 + i * (ROW + 2), w = ui_text_w(v[i]), on = i == st->cur;
+		int y = TAB_Y + 29 + i * (ROW + 2), w = ui_text_w(v[i]), on = i == st->cur;
 		if (on) row_sel(14, y, 292);
 		ui_text(28, y, ui_tr(name[i][0], name[i][1]), on ? P_GOLD : P_SOFT);
 		if (on) ui_text(290 - w - 14, y, "<", P_SOFT);
 		ui_text(290 - w, y, v[i], on ? P_PALE : P_SOFT);
 		if (on) ui_text(294, y, ">", P_SOFT);
 	}
-	int y = PANEL_Y + 29 + 6 * (ROW + 2) + 2;  // the order and the updates are read by the SAROO only as it powers on
+	int y = TAB_Y + 29 + 6 * (ROW + 2) + 2;  // the order and the updates are read by the SAROO only as it powers on
 	ui_text_fit(18, y, st->cur != 2 && st->cur != 5 ? T("Applies now, and is saved on the card.", "Vale na hora e fica salvo no cartão.")
 	                                : T("Saved on the card, for the next power-on.", "Fica no cartão; vale quando ligar de novo."), P_K0, 284);
 }
 
 static void settings_screen(const struct ui_state *st)
 {
-	panel(PANEL_Y, PANEL_H, S_SYSTEM, T("Settings", "Ajustes"), 0);
-	ui_screen(12, PANEL_Y + 26, 296, PANEL_H - 30);
+	tabs(6);
+	panel(TAB_Y, TAB_H, S_SYSTEM, T("Settings", "Ajustes"), 0);
+	ui_screen(12, TAB_Y + 26, 296, TAB_H - 30);
 	settings_rows(st);
 }
 
@@ -297,7 +321,7 @@ static void game_rows(const struct ui_state *st)
 	static const char *const name[GAME_ROWS][2] = {TR2("Favourite", "Favorito"), TR2("Expansion RAM", "Memória extra"), TR2("Cover", "Capa"),
 	                                               TR2("Cheats", "Trapaças"), TR2("About the game", "Sobre o jogo"), TR2("Remove from the card", "Apagar do cartão")};
 	static const char *const help[GAME_ROWS][2][2] = {
-		{TR2("A marks it: Played, in the menu, lists", "A marca: Jogados, no menu, mostra"), TR2("favourites first.", "os favoritos primeiro.")},
+		{TR2("A marks it: the Played tab (START) lists", "A marca: a aba Jogados (START) mostra"), TR2("favourites first.", "os favoritos primeiro.")},
 		{TR2("The RAM cartridge the game wants.", "O cartucho de RAM que o jogo pede."), TR2("Counts from its next start.", "Vale da próxima vez que abrir.")},
 		{TR2("A removes it. A new one: by the web page.", "A tira. Uma nova: pela página web."), TR2("Gone at the next power-on.", "Some quando ligar de novo.")},
 		{TR2("Action Replay codes, written into the game", "Códigos Action Replay, escritos no jogo"), TR2("while it runs. Its achievements wait.", "enquanto ele roda. As conquistas esperam.")},
@@ -419,14 +443,14 @@ static void about_screen(const struct ui_state *st)
 #define PLAYED_ROWS 8
 static void played_rows(const struct ui_state *st)
 {
-	ui_rect(14, PANEL_Y + 28, 292, PANEL_H - 34, P_SCREEN);
+	ui_rect(14, TAB_Y + 28, 292, TAB_H - 34, P_SCREEN);
 	if (!st->nplayed) {
-		ui_text(24, PANEL_Y + 32, T("Nothing played yet.", "Nada jogado ainda."), P_K0);
-		ui_text(24, PANEL_Y + 32 + ROW + 4, T("X on a game of the list: a favourite.", "X num jogo da lista: favorito."), P_K0);
+		ui_text(24, TAB_Y + 32, T("Nothing played yet.", "Nada jogado ainda."), P_K0);
+		ui_text(24, TAB_Y + 32 + ROW + 4, T("X on a game of the list: a favourite.", "X num jogo da lista: favorito."), P_K0);
 	}
 	for (int i = 0; i < PLAYED_ROWS && st->top + i < st->nplayed; i++) {
 		const struct ui_played *p = &st->played[st->top + i];
-		int y = PANEL_Y + 30 + i * ROW, on = st->top + i == st->cur, tx = 28;
+		int y = TAB_Y + 30 + i * ROW, on = st->top + i == st->cur, tx = 28;
 		char t[24];
 		if (on) row_sel(14, y, 292);
 		if (p->fav) ui_sprite(S_STAR8, tx, y + 4);
@@ -440,8 +464,9 @@ static void played_rows(const struct ui_state *st)
 
 static void played_screen(const struct ui_state *st)
 {
-	panel(PANEL_Y, PANEL_H, S_DISC, T("Played lately", "Jogados por último"), 0);
-	ui_screen(12, PANEL_Y + 26, 296, PANEL_H - 30);
+	tabs(1);
+	panel(TAB_Y, TAB_H, S_DISC, T("Played lately", "Jogados por último"), 0);
+	ui_screen(12, TAB_Y + 26, 296, TAB_H - 30);
 	played_rows(st);
 }
 
@@ -455,11 +480,12 @@ static const char *busy(const char *s)
 static void drive_screen(const struct ui_state *st)
 {
 	char n[16], s[64];
-	int y = PANEL_Y + 30;
+	int y = TAB_Y + 30;
+	tabs(5);
 	int on = st->drive_state == 3;  // the account in the title bar: the QR of its folder takes the panel's right
 	const char *who = on && st->drive_account && st->drive_account[0] ? st->drive_account : 0;
 	int alone = who && ui_text_w(who) + ui_text_w("Google Drive") > 236;  // a long address: whole, in the title's place
-	panel(PANEL_Y, PANEL_H, S_SAVE, alone ? who : "Google Drive", alone || !on ? 0 : who ? who : T("connected", "conectado"));
+	panel(TAB_Y, TAB_H, S_SAVE, alone ? who : "Google Drive", alone || !on ? 0 : who ? who : T("connected", "conectado"));
 	switch (st->drive_state) {
 	case 2:  // DRIVE_CODE
 		ui_text(18, y, T("On a phone, open", "No celular, abra"), P_SOFT); y += ROW;

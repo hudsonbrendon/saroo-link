@@ -53,8 +53,8 @@ Each line says how far it was checked.
   Google Drive (narrowest permission, only the files the Link made).
 - **The card's files and settings** from the browser: list, upload, download, delete (the SAROO's own files are
   refused), `saroocfg.txt`, the menu's background and music. Checked on the real card through the board.
-- **The Link's own menu on the Saturn** (`menu/`): the SAROO's menu with a new look and seven screens of the Link as
-  rows of its boot menu, a second column beside the SAROO's own (no START, no tabs). Played lately (favourites first, the time of each, A starts one), Wi-Fi (pick a network, type its password), RetroAchievements (sign in by QR or on the TV), the
+- **The Link's own menu on the Saturn** (`menu/`): the SAROO's menu with a new look and seven screens of the Link in
+  it, with the pad. Played lately (favourites first, the time of each, A starts one), Wi-Fi (pick a network, type its password), RetroAchievements (sign in by QR or on the TV), the
   saves on the card (back up, delete), Google Drive, settings (language, themes, the order of the games, the menu's
   music and picture), the Link's state and its firmware update. X on a game of the list: a favourite (a star in the list), the time
   played and its last start, its expansion RAM, its cover, its cheats (switched on and off, or looked up in
@@ -70,7 +70,7 @@ Each line says how far it was checked.
   libretro-database can be looked up from the page or the TV. Achievements wait while cheats are on. **Seen on the console
   with Daytona USA (15/12/2026): the code's value in the game's memory every frame, gone when switched off.**
 - **Time played, favourites, played lately**: the Link counts the time each game runs (seen: 80 s of Daytona USA)
-  and remembers its last start; the page shows them with a star per game, and so does the TV (Played, in the boot menu).
+  and remembers its last start; the page shows them with a star per game, and so does the TV (its Played tab).
 - **What the game is**: its sheet on the page has Wikipedia's summary and picture of it; the TV has the summary
   (in the TV's language when its Wikipedia has the game, else in English; kept on the Link after the first look).
 - **Saves from emulators**: "+ .BUP" also takes an emulator's backup memory (Mednafen and Beetle Saturn's `.bkr`,
@@ -86,9 +86,9 @@ Each line says how far it was checked.
   (`SAROO_PORT=socket://saroolink.local:9039 tools/saroo.py info`).
 - **Updates over Wi-Fi** (`pio run -e ota -t upload`), about 50 s each.
 - **New versions from the releases on GitHub**: the Link looks at this project's newest release once a day (or when
-  asked: A on the menu's Link screen, or the page's "Link firmware" block), downloads its `-ota.bin` and writes it to
+  asked: A on the menu's Link tab, or the page's "Link firmware" block), downloads its `-ota.bin` and writes it to
   its other program slot. It restarts into it only with no game running. Off by default, switched on the page or with
-  X on the Link screen. The menu made for that version follows onto the card (only on a card that has the Link's menu
+  X on the Link tab. The menu made for that version follows onto the card (only on a card that has the Link's menu
   already; it starts the next time the console is switched on). The module stays a manual install, and the
   SAROO's own firmware is never touched (the module only accepts 0.9, and its updates rewrite the FPGA and the boot
   loader). **Seen on the board (15/12/2026): a Link on an older version found the release, installed it and restarted
