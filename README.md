@@ -85,7 +85,8 @@ Each line says how far it was checked.
   time since it started, the game's own line of what is going on ("Lap 3, 1st place"), achievements and points, a
   new unlock for a minute, buttons to the game and the player on RetroAchievements; "In the SAROO's menu" between
   games. It reads the Link's `GET /api/now` every five seconds; `--install` starts it with the computer (macOS,
-  Linux, Windows). Nothing to sign in to.
+  Linux, Windows). Nothing to sign in to. With `--webhook <a channel's webhook URL>` a Discord channel hears of it
+  too: each achievement unlocked, with its badge, and each game played (how long, how many unlocked).
 - **MQTT** with Home Assistant discovery (`saroolink/state`, `/unlock`, `/set/tv`, `/set/restart`; 15 entities).
   The messages are checked on a computer (`tools/mqtt_test.py`); not seen against a broker yet.
 - **The cartridge over the network**: the module's monitor on TCP 9039 for the project's tools
