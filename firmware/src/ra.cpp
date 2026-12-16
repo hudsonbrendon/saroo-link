@@ -221,6 +221,7 @@ static void on_event(const rc_client_event_t *event, rc_client_t *) {
             pub.unlocked++;
             pub.unlocks++;
             pub.unlock_at = time(nullptr) > 1700000000 ? (uint32_t)time(nullptr) : 0;
+            pub.unlock_badge = badge(event->achievement);
             {
                 uint32_t unlocked = pub.unlocked, total = pub.total;
                 xSemaphoreGive(state_lock);

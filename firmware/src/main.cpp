@@ -484,7 +484,7 @@ static void api_status() {
 // What the Saturn is doing now, for a presence elsewhere (tools/discord.py: Discord's): where it is (off, menu or
 // game), the game (RetroAchievements' title, else its folder on the card), since when (Unix time, 0 not known), its
 // time played in all, and RetroAchievements' part: the game's id and icon, its own line of what is going on, the
-// achievements, and the last one unlocked (unlock_at: Unix time, 0 none since power on).
+// achievements, and the last one unlocked (at: Unix time, 0 not known; badge: its image; n: unlocks since power on).
 static void api_now() {
     Played p;
     String md5 = playing == 1 ? played_now(p) : "";
@@ -495,7 +495,8 @@ static void api_now() {
              String("{\"where\":\"") + where + "\",\"game\":" + json(game) + ",\"md5\":" + json(md5) + ",\"since\":" + String(p.last) + ",\"secs\":" + String(p.secs) +
                  ",\"ra\":{\"user\":" + json(ra.user) + ",\"id\":" + String(ra.game_id) + ",\"icon\":" + json(ra.icon) + ",\"presence\":" + json(ra.presence) +
                  ",\"unlocked\":" + String(ra.unlocked) + ",\"total\":" + String(ra.total) + ",\"points\":" + String(ra.points) + ",\"unlock\":{\"title\":" +
-                 json(ra.unlocks ? ra.unlock_title : String()) + ",\"points\":" + String(ra.unlocks ? ra.unlock_points : 0) + ",\"at\":" + String(ra.unlocks ? ra.unlock_at : 0) + "}}}");
+                 json(ra.unlocks ? ra.unlock_title : String()) + ",\"points\":" + String(ra.unlocks ? ra.unlock_points : 0) + ",\"at\":" + String(ra.unlocks ? ra.unlock_at : 0) +
+                 ",\"badge\":" + json(ra.unlocks ? ra.unlock_badge : String()) + ",\"n\":" + String(ra.unlocks) + "}}}");
 }
 
 // ---------------------------------------------------------------- the clock

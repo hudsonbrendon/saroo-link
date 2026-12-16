@@ -11,6 +11,7 @@ Discord closed: nothing shows, and it waits for them.
 
   tools/discord.py                     run here (Ctrl-C stops)
   tools/discord.py --link 192.168.1.7  the Link at that address (default: saroolink.local, or $SAROO_LINK)
+  tools/discord.py --webhook <url>     and tell a channel too: each achievement unlocked, each game played (how long)
   tools/discord.py --install           start it with the computer (macOS, Linux, Windows); --uninstall undoes it
   tools/discord.py --check             the presence made from known answers, nothing sent
 
@@ -28,11 +29,15 @@ TEXTS = {
     "en": {"menu": "In the SAROO's menu", "picking": "Picking a game", "playing": "Sega Saturn",
            "achievements": "{u}/{t} achievements · {p} points", "unlocked": "Unlocked {title} (+{p})",
            "no_set": "Not on RetroAchievements", "game_page": "Game on RetroAchievements", "profile": "{user} on RetroAchievements",
-           "site": "SAROO Link", "small": "Sega Saturn · SAROO Link"},
+           "site": "SAROO Link", "small": "Sega Saturn · SAROO Link", "someone": "The Saturn",
+           "hook_unlock": "🏆 {title}", "hook_unlock_text": "{user} unlocked it in **{game}** · +{p} points · {u}/{t}",
+           "hook_session": "🎮 {game}", "hook_session_text": "{user} played for {dur}", "hook_session_more": ", {n} achievements unlocked"},
     "pt": {"menu": "No menu do SAROO", "picking": "Escolhendo um jogo", "playing": "Sega Saturn",
            "achievements": "{u}/{t} conquistas · {p} pontos", "unlocked": "Desbloqueou {title} (+{p})",
            "no_set": "Sem conquistas no RetroAchievements", "game_page": "Jogo no RetroAchievements", "profile": "{user} no RetroAchievements",
-           "site": "SAROO Link", "small": "Sega Saturn · SAROO Link"},
+           "site": "SAROO Link", "small": "Sega Saturn · SAROO Link", "someone": "O Saturn",
+           "hook_unlock": "🏆 {title}", "hook_unlock_text": "{user} desbloqueou em **{game}** · +{p} pontos · {u}/{t}",
+           "hook_session": "🎮 {game}", "hook_session_text": "{user} jogou por {dur}", "hook_session_more": ", {n} conquistas desbloqueadas"},
 }
 
 
@@ -76,6 +81,40 @@ def presence(now, t, started, clock=None):
     if buttons:
         activity["buttons"] = buttons[:2]
     return activity
+
+
+def duration(secs):
+    secs = int(secs)
+    return f"{secs // 3600} h {secs // 60 % 60:02d} min" if secs >= 3600 else f"{max(1, secs // 60)} min"
+
+
+def news(before, now, session, t, clock=None):
+    """What a channel hears (webhook embeds) of the change from one answer to the next: an achievement unlocked, a
+    game ended (played a minute at least). session: the game that was running, as run() keeps it (start, unlocked)."""
+    clock, out = clock or time.time(), []
+    ra, was = now.get("ra", {}), before.get("ra", {})
+    unlock, user = ra.get("unlock", {}), ra.get("user") or t["someone"]
+    if before and unlock.get("title") and unlock.get("n", 0) > was.get("unlock", {}).get("n", 0):  # n: since the Link's power on
+        out.append({"title": cut(t["hook_unlock"].format(title=unlock["title"]), 256), "color": 0xF5B301,
+                    "description": t["hook_unlock_text"].format(user=user, game=now.get("game") or "?", p=unlock.get("points", 0),
+                                                                u=ra.get("unlocked", 0), t=ra.get("total", 0)),
+                    "thumbnail": {"url": unlock.get("badge") or ra.get("icon") or ICON}})
+    if before.get("where") == "game" and before.get("md5") and now.get("md5") != before.get("md5") and session:
+        played = clock - (before.get("since") or session["start"])
+        if played >= 60:
+            more = before.get("ra", {}).get("unlocked", 0) - session["unlocked"]
+            text = t["hook_session_text"].format(user=was.get("user") or t["someone"], dur=duration(played))
+            out.append({"title": cut(t["hook_session"].format(game=before.get("game") or "?"), 256), "color": 0x3B4FD8,
+                        "description": text + (t["hook_session_more"].format(n=more) if more > 0 else ""),
+                        "thumbnail": {"url": was.get("icon") or ICON}})
+    return out
+
+
+def post(webhook, embeds):
+    """To a Discord channel's webhook (its URL: the channel's settings, Integrations)."""
+    body = json.dumps({"username": "SAROO Link", "avatar_url": ICON, "embeds": embeds}).encode()
+    request = urllib.request.Request(webhook, body, {"Content-Type": "application/json", "User-Agent": f"DiscordBot ({SITE}, 1)"})
+    urllib.request.urlopen(request, timeout=10).close()
 
 
 # ---------------------------------------------------------------- Discord's local IPC
@@ -163,8 +202,9 @@ def ask(link):
         return json.loads(r.read())
 
 
-def run(link, t):
+def run(link, t, webhook=None):
     discord, shown, started, last_md5, away_since, plain = Discord(CLIENT_ID), "", time.time(), "", None, False
+    before, session = {}, None
     while True:
         try:
             now = ask(link)
@@ -177,6 +217,17 @@ def run(link, t):
                 continue
         if now.get("md5") != last_md5:
             last_md5, started = now.get("md5"), time.time()
+        if webhook:
+            for embed in news(before, now, session, t):
+                try:
+                    post(webhook, [embed])
+                except OSError as e:
+                    print("the webhook refused it:", e, flush=True)
+        if now.get("where") == "game" and (not session or session["md5"] != now.get("md5")):
+            session = {"md5": now.get("md5"), "start": time.time(), "unlocked": now.get("ra", {}).get("unlocked", 0)}
+        elif now.get("where") != "game":
+            session = None
+        before = now
         activity = presence(now, t, started)
         if activity and plain:
             activity.pop("status_display_type", None)
@@ -204,10 +255,11 @@ def run(link, t):
 
 # ---------------------------------------------------------------- starting with the computer
 
-def install(link, lang, undo):
+def install(link, lang, webhook, undo):
     # the python3 on the PATH (Homebrew's /opt/homebrew/bin/python3): a newer Python behind the same name keeps working
     me, py = Path(__file__).resolve(), Path(shutil.which("python3") or sys.executable)
     args = [str(py), str(me), "--link", link, "--lang", lang]  # a service has no LANG: the language goes with it
+    args += ["--webhook", webhook] if webhook else []
     system = platform.system()
     if system == "Darwin":
         plist = Path.home() / "Library/LaunchAgents/io.github.99retro.saroo-discord.plist"
@@ -241,7 +293,7 @@ def install(link, lang, undo):
             start.unlink(missing_ok=True)
             return print("removed:", start)
         pyw = py.with_name("pythonw.exe") if py.with_name("pythonw.exe").exists() else py
-        start.write_text(f'@start "" "{pyw}" "{me}" --link {link} --lang {lang}\r\n')
+        start.write_text(f'@start "" "{pyw}" "{me}" --link {link} --lang {lang}' + (f' --webhook "{webhook}"' if webhook else '') + '\r\n')
         os.startfile(start)
         print("installed:", start)
     else:
@@ -268,6 +320,35 @@ def check():
     b = presence(plain, t, at, clock=at)
     assert b["state"] == "Sega Saturn" and "buttons" not in b and b["timestamps"]["start"] == at * 1000
     assert len(cut("x" * 300)) == 128 and cut("a") == ""
+    # the channel: an unlock (once), then the game ending after ten minutes with two more achievements
+    game["ra"]["unlock"]["n"], game["ra"]["unlock"]["badge"] = 1, "https://x/b.png"
+    before = json.loads(json.dumps(game))
+    before["ra"]["unlock"] = {"title": "", "points": 0, "at": 0, "n": 0}
+    session = {"md5": "x", "start": at - 600, "unlocked": 10}
+    e = news(before, game, session, t, clock=at)
+    assert len(e) == 1 and e[0]["title"] == "🏆 Pole Position" and "Daytona USA" in e[0]["description"] and e[0]["thumbnail"]["url"] == "https://x/b.png"
+    assert news(game, game, session, t, clock=at) == [] and news({}, game, None, t, clock=at) == []  # nothing new; the first answer
+    e = news(game, {"where": "menu"}, session, t, clock=at)
+    assert len(e) == 1 and e[0]["description"] == "hudsonbrendon jogou por 1 min, 2 conquistas desbloqueadas", e  # since: at - 60
+    game["since"] = 0
+    assert news(game, {"where": "menu"}, session, t, clock=at)[0]["description"].startswith("hudsonbrendon jogou por 10 min")
+    assert news(game, {"where": "menu"}, {"md5": "x", "start": at - 30, "unlocked": 12}, t, clock=at) == []  # under a minute
+    assert duration(3900) == "1 h 05 min"
+    import http.server, threading
+    heard = []
+
+    class Hook(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            heard.append((self.headers["User-Agent"], json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
+            self.send_response(204)
+            self.end_headers()
+
+        def log_message(self, *a):
+            pass
+    hook = http.server.HTTPServer(("127.0.0.1", 0), Hook)
+    threading.Thread(target=hook.handle_request, daemon=True).start()
+    post(f"http://127.0.0.1:{hook.server_port}/api/webhooks/1/x", e)
+    assert heard[0][0].startswith("DiscordBot (") and heard[0][1]["username"] == "SAROO Link" and heard[0][1]["embeds"] == e
     if platform.system() != "Windows":  # the IPC against a Discord of our own: the handshake, an activity, a refusal
         import tempfile, threading
         with tempfile.TemporaryDirectory() as d:
@@ -303,6 +384,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--link", default=os.environ.get("SAROO_LINK", "http://saroolink.local"))
     p.add_argument("--lang", default=(locale.getlocale()[0] or os.environ.get("LANG", "en"))[:2].lower())
+    p.add_argument("--webhook", default=os.environ.get("SAROO_DISCORD_WEBHOOK"), help="a channel's webhook URL: unlocks and games played go there too")
     p.add_argument("--install", action="store_true")
     p.add_argument("--uninstall", action="store_true")
     p.add_argument("--check", action="store_true")
@@ -311,9 +393,9 @@ def main():
     if a.check:
         return check()
     if a.install or a.uninstall:
-        return install(link, a.lang, a.uninstall)
+        return install(link, a.lang, a.webhook, a.uninstall)
     try:
-        run(link, TEXTS.get(a.lang, TEXTS["en"]))
+        run(link, TEXTS.get(a.lang, TEXTS["en"]), a.webhook)
     except KeyboardInterrupt:
         pass
 

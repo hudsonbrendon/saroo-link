@@ -13,6 +13,7 @@ struct RaState {
     uint32_t score = 0;  // the account's points, hardcore and softcore together (the menu on the TV)
     uint32_t game_id = 0, unlock_at = 0;  // the game on RetroAchievements; Unix time of the last unlock (0 none)
     String icon;                          // the game's icon (an image URL), "" none
+    String unlock_badge;                  // the last unlock's badge (an image URL)
 };
 
 inline String number(uint32_t n) { return String(std::to_string(n).c_str()); }
