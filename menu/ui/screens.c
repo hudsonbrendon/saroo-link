@@ -10,8 +10,11 @@
 #define PANEL_H 166
 #define ROW 14
 #define LIST_Y (PANEL_Y + 28)  // the first row of a list
-#define TAB_Y (PANEL_Y + 18)   // the Link's screens: a row of tabs above their panel
-#define TAB_H (PANEL_H - 18)
+#define TAB_Y PANEL_Y           // the Link's screens: a column of tabs, their panel beside it
+#define TAB_H PANEL_H
+#define SIDE_W 74               // the column, from x 8
+#define SX (8 + SIDE_W + 4)     // the panel beside it
+#define SW (312 - SX)
 #define FOOT_Y 219
 
 static int differ(const char *a, const char *b)
@@ -37,15 +40,18 @@ static void header(const struct ui_state *st)
 }
 
 // A panel with its title bar: icon, title, something on the right, and the pad's three colours.
-static void panel(int y, int h, int icon, const char *title, const char *right)
+static void panel_at(int x, int w, int y, int h, int icon, const char *title, const char *right)
 {
-	ui_plastic(8, y, 304, h);
-	ui_rect(12, y + 4, 296, 20, P_BLACK);
-	ui_sprite(icon, 16, y + 6);
-	ui_text_fit(38, y + 5, title, P_PALE, right ? 240 - ui_text_w(right) : 240);
-	ui_rect(288, y + 12, 5, 4, P_A); ui_rect(294, y + 12, 5, 4, P_B); ui_rect(300, y + 12, 5, 4, P_C);
-	if (right) ui_text_right(282, y + 5, right, P_SOFT);
+	ui_plastic(x, y, w, h);
+	ui_rect(x + 4, y + 4, w - 8, 20, P_BLACK);
+	ui_sprite(icon, x + 8, y + 6);
+	ui_text_fit(x + 30, y + 5, title, P_PALE, right ? w - 70 - ui_text_w(right) : w - 64);
+	ui_rect(x + w - 24, y + 12, 5, 4, P_A); ui_rect(x + w - 18, y + 12, 5, 4, P_B); ui_rect(x + w - 12, y + 12, 5, 4, P_C);
+	if (right) ui_text_right(x + w - 30, y + 5, right, P_SOFT);
 }
+
+static void panel(int y, int h, int icon, const char *title, const char *right) { panel_at(8, 304, y, h, icon, title, right); }
+static void tab_panel(int icon, const char *title, const char *right) { panel_at(SX, SW, TAB_Y, TAB_H, icon, title, right); }
 
 void ui_draw_footer(const struct ui_state *st)
 {
@@ -111,79 +117,87 @@ static void game_info(const struct ui_state *st)
 	if (st->serial) ui_text_right(174, y, st->serial, P_SOFT);
 }
 
-// The Link's screens share a row of tabs: L and R go from one to the next.
+// The Link's screens share a column of tabs on the left, all of them in sight: L and R go from one to the next.
 static void tabs(int on)
 {
-	static const char *const name[6][2] = {TR2("Link", "Link"), TR2("Wi-Fi", "Wi-Fi"), TR2("Trophies", "Conquistas"), TR2("Saves", "Saves"), TR2("Drive", "Drive"), TR2("Settings", "Ajustes")};
-	int x = 8;
-	for (int i = 0; i < 6; i++) {
-		const char *t = ui_tr(name[i][0], name[i][1]);
-		int w = ui_text_w(t) + 8;
-		ui_key(x, PANEL_Y - 2, w, 17, i == on);
-		ui_text(x + 7, PANEL_Y - 2, t, i == on ? P_GOLD : P_PALE);
-		x += w + 2;
+	static const char *const name[7][2] = {TR2("Link", "Link"), TR2("Wi-Fi", "Wi-Fi"), TR2("Trophies", "Troféus"), TR2("Saves", "Saves"),
+	                                       TR2("Drive", "Drive"), TR2("Discord", "Discord"), TR2("Settings", "Ajustes")};
+	for (int i = 0; i < 7; i++) {
+		int y = PANEL_Y + i * 23;
+		ui_key(8, y, SIDE_W, 20, i == on);
+		ui_text_fit(15, y + 1, ui_tr(name[i][0], name[i][1]), i == on ? P_GOLD : P_PALE, SIDE_W - 14);
 	}
 }
 
+// A setting's name and its value, the value from VX and at most w wide (what the QR leaves).
+#define VX (SX + 70)
 static void line_w(int y, const char *name, const char *value, int c, int w)
 {
-	ui_text(18, y, name, P_SOFT);
-	ui_text_fit(96, y, value, c, w);
+	ui_text_fit(SX + 8, y, name, P_SOFT, VX - SX - 12);
+	ui_text_fit(VX, y, value, c, w);
 }
 
-static void line(int y, const char *name, const char *value, int c) { line_w(y, name, value, c, 112); }  // room for a QR
-
-// A QR at the panel's right, with a line under it centred on it but never past the panel's edge.
-static void qr(const struct ui_state *st, const char *caption)
+// A sentence the menu's tables hold in two halves (or one: b 0), in lines w wide from x, y: the y under it.
+static int para(int x, int y, int w, const char *a, const char *b, int c)
 {
-	if (!st->qr_n) return;
-	int s = (st->qr_n + 4) * 3 > 100 ? 2 : 3, q = (st->qr_n + 4) * s;
-	ui_qr(306 - q, TAB_Y + 28, st->qr, st->qr_n, s);
-	int w = ui_text_w(caption), x = 306 - q / 2 - w / 2;
-	ui_text(x + w > 304 ? 304 - w : x, TAB_Y + 30 + q, caption, P_SOFT);
+	char s[256];
+	snprintf(s, sizeof s, b ? "%s %s" : "%s", a, b ? b : "");
+	return y + ui_wrap(x, y, w, ROW, s, c, 0, 6) * ROW;
+}
+
+// A QR at the panel's right, the caption (0: the text beside it says it) under it in its width. Returns where the
+// room left of it ends.
+static int qr(const struct ui_state *st, const char *caption)
+{
+	if (!st->qr_n) return SX + SW - 8;
+	int q = (st->qr_n + 4) * 2, x = SX + SW - 6 - q;
+	ui_qr(x, TAB_Y + 28, st->qr, st->qr_n, 2);
+	if (caption && ui_text_w(caption) <= q + 8) ui_text(x + (q - ui_text_w(caption)) / 2, TAB_Y + 30 + q, caption, P_SOFT);
+	else if (caption) ui_wrap(x, TAB_Y + 30 + q, q + 6, ROW, caption, P_SOFT, 0, 3);
+	return x - 6;
 }
 
 static void link_screen(const struct ui_state *st)
 {
 	tabs(0);
-	panel(TAB_Y, TAB_H, S_CART, "SAROO Link", st->version);
+	tab_panel(S_CART, "SAROO Link", st->version);
 	char sig[24], up[64];
 	const char *u = st->update & 1 ? T("automatic", "automática") : T("by hand", "manual");
-	if (st->update & 2) snprintf(up, sizeof up, T("%s is out", "%s disponível"), st->latest ? st->latest : ""), u = up;
+	if (st->update & 2) snprintf(up, sizeof up, T("%s is out", "nova %s"), st->latest ? st->latest : ""), u = up;
 	snprintf(sig, sizeof sig, "%d dBm", st->rssi);
-	int y = TAB_Y + 30;
-	line(y, T("Status", "Estado"), st->link ? T("connected", "conectado") : T("not answering", "sem resposta"), st->link ? P_A : P_BAD); y += ROW + 3;
-	line(y, T("Network", "Rede"), st->ssid ? st->ssid : "-", P_PALE); y += ROW + 3;
-	line(y, T("Address", "Endereço"), st->ip ? st->ip : "-", P_PALE); y += ROW + 3;
+	int y = TAB_Y + 30, w = qr(st, T("open on a phone", "abra no celular")) - VX;
+	line_w(y, T("Status", "Estado"), st->link ? T("connected", "conectado") : T("offline", "fora do ar"), st->link ? P_A : P_BAD, w); y += ROW + 3;
+	line_w(y, T("Network", "Rede"), st->ssid ? st->ssid : "-", P_PALE, w); y += ROW + 3;
+	line_w(y, "IP", st->ip ? st->ip : "-", P_PALE, w); y += ROW + 3;
 	if (st->ssid) {
-		line(y, T("Signal", "Sinal"), sig, P_PALE);
-		ui_sprite(st->rssi > -60 ? S_BARS4 : st->rssi > -70 ? S_BARS3 : S_BARS2, 96 + ui_text_w(sig) + 6, y + 4);
-	} else line(y, T("Signal", "Sinal"), "-", P_PALE);
+		line_w(y, T("Signal", "Sinal"), sig, P_PALE, w);
+		ui_sprite(st->rssi > -60 ? S_BARS4 : st->rssi > -70 ? S_BARS3 : S_BARS2, VX + ui_text_w(sig) + 6, y + 4);
+	} else line_w(y, T("Signal", "Sinal"), "-", P_PALE, w);
 	y += ROW + 3;
-	line(y, T("Updates", "Atualiz."), u, st->update & 2 ? P_GOLD : P_PALE); y += ROW + 3;
-	line(y, T("Account", "Conta"), st->ra_user ? st->ra_user : T("signed out", "sem login"), st->ra_user ? P_GOLD : P_K0);
-	qr(st, T("open on a phone", "abra no celular"));
+	line_w(y, T("Updates", "Atualiz."), u, st->update & 2 ? P_GOLD : P_PALE, w); y += ROW + 3;
+	line_w(y, T("Account", "Conta"), st->ra_user ? st->ra_user : T("signed out", "sem login"), st->ra_user ? P_GOLD : P_K0, w);
 }
 
 static void wifi_rows(const struct ui_state *st)
 {
-	ui_rect(14, TAB_Y + 28, 292, TAB_H - 34, P_SCREEN);
-	if (!st->nnets) ui_text(24, TAB_Y + 32, T("Searching...", "Procurando..."), P_K0);
+	ui_rect(SX + 6, TAB_Y + 28, SW - 12, TAB_H - 34, P_SCREEN);
+	if (!st->nnets) ui_text(SX + 16, TAB_Y + 32, T("Searching...", "Procurando..."), P_K0);
 	for (int i = 0; i < st->nnets; i++) {
-		int y = TAB_Y + 30 + i * ROW;
-		if (i == st->cur) row_sel(14, y, 292);
-		ui_sprite(S_BARS0 + st->nets[i].level, 28, y + 3);
-		ui_text_fit(46, y, st->nets[i].ssid, i == st->cur ? P_GOLD : P_PALE, 200);
-		if (st->ssid && !differ(st->nets[i].ssid, st->ssid)) ui_text_right(282, y, T("in use", "em uso"), P_A);
-		if (st->nets[i].lock) ui_sprite(S_LOCK8, 292, y + 4);
+		int y = TAB_Y + 30 + i * ROW, used = st->ssid && !differ(st->nets[i].ssid, st->ssid);
+		const char *in = T("in use", "em uso");
+		if (i == st->cur) row_sel(SX + 6, y, SW - 12);
+		ui_sprite(S_BARS0 + st->nets[i].level, SX + 20, y + 3);
+		ui_text_fit(SX + 38, y, st->nets[i].ssid, i == st->cur ? P_GOLD : P_PALE, SW - 68 - (used ? ui_text_w(in) + 6 : 0));
+		if (used) ui_text_right(SX + SW - 24, y, in, P_A);
+		if (st->nets[i].lock) ui_sprite(S_LOCK8, SX + SW - 20, y + 4);
 	}
 }
 
 static void wifi_screen(const struct ui_state *st)
 {
 	tabs(1);
-	panel(TAB_Y, TAB_H, S_NET, T("Wi-Fi networks", "Redes Wi-Fi"), st->ssid);
-	ui_screen(12, TAB_Y + 26, 296, TAB_H - 30);
+	tab_panel(S_NET, T("Wi-Fi networks", "Redes Wi-Fi"), st->ssid);
+	ui_screen(SX + 4, TAB_Y + 26, SW - 8, TAB_H - 30);
 	wifi_rows(st);
 }
 
@@ -217,37 +231,37 @@ static void keyboard_rows(const struct ui_state *st)
 static void ra_screen(const struct ui_state *st)
 {
 	tabs(2);
-	panel(TAB_Y, TAB_H, S_TROPHY, "RetroAchievements", "softcore");
+	tab_panel(S_TROPHY, "RetroAchievements", 0);
 	char pts[16], games[40];
 	snprintf(pts, sizeof pts, "%d", st->ra_points);
 	snprintf(games, sizeof games, T("%d of %d", "%d de %d"), st->ra_games, st->games_total);
-	int y = TAB_Y + 30;
-	line(y, T("Account", "Conta"), st->ra_user ? st->ra_user : T("signed out", "sem login"), st->ra_user ? P_GOLD : P_K0); y += ROW + 3;
-	if (st->ra_user) { line(y, T("Points", "Pontos"), pts, P_PALE); y += ROW + 3; }
-	if (st->games_total) { line(y, T("Games", "Jogos"), games, P_PALE); y += ROW + 3; }
-	if (st->ra_user) {
-		ui_text(18, y + 4, T("Unlocks show over the game,", "As conquistas aparecem por"), P_K0); y += ROW;
-		ui_text(18, y + 4, T("on the TV.", "cima do jogo, na TV."), P_K0);
-	} else {  // the QR is the Link's page: signing in there needs no typing on the TV
-		ui_text(18, y + 4, T("Scan to sign in on the", "Aponte a câmera e entre"), P_PALE); y += ROW;
-		ui_text(18, y + 4, T("Link's page, from a phone.", "pela página do Link."), P_PALE); y += ROW + 4;
-		ui_text(18, y + 4, T("Or press A and type here.", "Ou aperte A e digite aqui."), P_K0);
+	int y = TAB_Y + 30, right = qr(st, st->ra_user ? T("your profile", "seu perfil") : 0), w = right - VX;
+	line_w(y, T("Account", "Conta"), st->ra_user ? st->ra_user : T("signed out", "sem login"), st->ra_user ? P_GOLD : P_K0, w); y += ROW + 3;
+	if (st->ra_user) { line_w(y, T("Points", "Pontos"), pts, P_PALE, w); y += ROW + 3; }
+	if (st->games_total) { line_w(y, T("Games", "Jogos"), games, P_PALE, w); y += ROW + 3; }
+	w = right - (SX + 8);
+	if (st->ra_user) para(SX + 8, y + 4, w, T("Unlocks show over the game,", "As conquistas aparecem por"), T("on the TV.", "cima do jogo, na TV."), P_K0);
+	else {  // the QR is the Link's page: signing in there needs no typing on the TV
+		y = para(SX + 8, y + 4, w, T("Scan to sign in on the", "Aponte a câmera e entre"), T("Link's page, from a phone.", "pela página do Link."), P_PALE);
+		para(SX + 8, y + 4, w, T("Or press A and type here.", "Ou aperte A e digite aqui."), 0, P_K0);
 	}
-	qr(st, st->ra_user ? T("your profile", "seu perfil") : T("sign in by phone", "entre pelo celular"));
 }
 
 static void saves_rows(const struct ui_state *st)
 {
-	ui_rect(14, TAB_Y + 28, 292, TAB_H - 34, P_SCREEN);
-	if (!st->nsaves) ui_text(24, TAB_Y + 32, T("No saves on the card yet.", "Nenhum save no cartão ainda."), P_K0);
+	ui_rect(SX + 6, TAB_Y + 28, SW - 12, TAB_H - 34, P_SCREEN);
+	if (!st->nsaves) ui_wrap(SX + 16, TAB_Y + 32, SW - 28, ROW, T("No saves on the card yet.", "Nenhum save no cartão ainda."), P_K0, 0, 3);
 	for (int i = 0; i < st->nsaves; i++) {
 		int y = TAB_Y + 30 + i * ROW;
-		char b[48];
-		if (i == st->cur) row_sel(14, y, 292);
-		ui_text_fit(28, y, st->saves[i].name, i == st->cur ? P_GOLD : P_PALE, 118);
+		char b[32];
+		if (i == st->cur) row_sel(SX + 6, y, SW - 12);
 		snprintf(b, sizeof b, "%d %s", st->saves[i].blocks, st->saves[i].blocks == 1 ? T("block", "bloco") : T("blocks", "blocos"));
-		ui_text_right(214, y, b, P_SOFT);
-		if (st->saves[i].when) ui_text_right(302, y, st->saves[i].when, P_K0);
+		char day[6] = "";  // "14/12 10:12": the day only, for the name's room
+		if (st->saves[i].when) for (int k = 0; k < 5 && st->saves[i].when[k]; k++) day[k] = st->saves[i].when[k], day[k + 1] = 0;
+		int when = day[0] ? ui_text_w(day) + 8 : 0, bx = SX + SW - 10 - when;
+		ui_text_fit(SX + 20, y, st->saves[i].name, i == st->cur ? P_GOLD : P_PALE, bx - ui_text_w(b) - 8 - (SX + 20));
+		ui_text_right(bx, y, b, P_SOFT);
+		if (day[0]) ui_text_right(SX + SW - 10, y, day, P_K0);
 	}
 }
 
@@ -256,8 +270,8 @@ static void saves_screen(const struct ui_state *st)
 	char right[32];
 	snprintf(right, sizeof right, "%d KB", st->save_bytes / 1024);
 	tabs(3);
-	panel(TAB_Y, TAB_H, S_SAVE, T("Saves on the card", "Saves do cartão"), st->save_bytes ? right : 0);
-	ui_screen(12, TAB_Y + 26, 296, TAB_H - 30);
+	tab_panel(S_SAVE, T("Saves on the card", "Saves do cartão"), st->save_bytes ? right : 0);
+	ui_screen(SX + 4, TAB_Y + 26, SW - 8, TAB_H - 30);
 	saves_rows(st);
 }
 
@@ -265,38 +279,41 @@ static void saves_screen(const struct ui_state *st)
 static void settings_rows(const struct ui_state *st)
 {
 	static const char *const name[6][2] = {TR2("Language", "Idioma"), TR2("Theme", "Tema"), TR2("Game order", "Ordem dos jogos"),
-	                                       TR2("Menu music", "Música do menu"), TR2("Menu picture", "Fundo do menu"), TR2("Firmware updates", "Atualização")};
+	                                       TR2("Menu music", "Música do menu"), TR2("Menu picture", "Fundo do menu"), TR2("Firmware", "Atualização")};
 	const char *v[6] = {st->lang_name, st->theme_name ? st->theme_name : "Saturn", "-", "-", "-", "-"};
 	if (st->card_known) {
 		// the music is "ligada", the picture "ligado": a text each (ui_tr looks a pair up), though English says both the same
-		static const char *const order[3][2] = {TR2("as on the card", "como no cartão"), TR2("A to Z", "A a Z"), TR2("Z to A", "Z a A")};
-		static const char *const file[3][2] = {TR2("none on the card", "nenhuma no cartão"), TR2("on", "ligada"), TR2("off", "desligada")};
-		static const char *const pic[3][2] = {TR2("none on the card", "nenhum no cartão"), TR2("on", "ligado"), TR2("off", "desligado")};
+		static const char *const order[3][2] = {TR2("original", "original"), TR2("A to Z", "A a Z"), TR2("Z to A", "Z a A")};
+		static const char *const file[3][2] = {TR2("none", "nenhuma"), TR2("on", "ligada"), TR2("off", "desligada")};
+		static const char *const pic[3][2] = {TR2("none", "nenhum"), TR2("on", "ligado"), TR2("off", "desligado")};
 		const char *const *o = order[st->card[0] > 2 ? 2 : st->card[0]], *const *f = file[st->card[2] > 2 ? 0 : st->card[2]], *const *p = pic[st->card[3] > 2 ? 0 : st->card[3]];
 		v[2] = ui_tr(o[0], o[1]);
 		v[3] = ui_tr(f[0], f[1]);
 		v[4] = ui_tr(p[0], p[1]);
 		v[5] = st->card[1] ? T("automatic", "automática") : T("off", "desligada");
 	}
-	ui_rect(14, TAB_Y + 28, 292, TAB_H - 34, P_SCREEN);
+	ui_rect(SX + 6, TAB_Y + 28, SW - 12, TAB_H - 34, P_SCREEN);
+	int right = SX + SW - 22;
 	for (int i = 0; i < 6; i++) {
-		int y = TAB_Y + 29 + i * (ROW + 2), w = ui_text_w(v[i]), on = i == st->cur;
-		if (on) row_sel(14, y, 292);
-		ui_text(28, y, ui_tr(name[i][0], name[i][1]), on ? P_GOLD : P_SOFT);
-		if (on) ui_text(290 - w - 14, y, "<", P_SOFT);
-		ui_text(290 - w, y, v[i], on ? P_PALE : P_SOFT);
-		if (on) ui_text(294, y, ">", P_SOFT);
+		int y = TAB_Y + 29 + i * (ROW + 2), on = i == st->cur, w = ui_text_w(v[i]);
+		if (w > SW - 100) w = SW - 100;  // a long value takes no more than this: the name keeps its room
+		if (on) row_sel(SX + 6, y, SW - 12);
+		ui_text_fit(SX + 20, y, ui_tr(name[i][0], name[i][1]), on ? P_GOLD : P_SOFT, right - w - 20 - (SX + 20));
+		if (on) ui_text(right - w - 12, y, "<", P_SOFT);
+		ui_text_fit(right - w, y, v[i], on ? P_PALE : P_SOFT, w);
+		if (on) ui_text(right + 4, y, ">", P_SOFT);
 	}
 	int y = TAB_Y + 29 + 6 * (ROW + 2) + 2;  // the order and the updates are read by the SAROO only as it powers on
-	ui_text_fit(18, y, st->cur != 2 && st->cur != 5 ? T("Applies now, and is saved on the card.", "Vale na hora e fica salvo no cartão.")
-	                                : T("Saved on the card, for the next power-on.", "Fica no cartão; vale quando ligar de novo."), P_K0, 284);
+	ui_rect(SX + 6, y, SW - 12, 2 * ROW, P_SCREEN);
+	ui_wrap(SX + 10, y, SW - 20, ROW, st->cur != 2 && st->cur != 5 ? T("Applies now, and is saved on the card.", "Vale na hora e fica salvo no cartão.")
+	                                                           : T("Saved on the card, for the next power-on.", "Fica no cartão; vale quando ligar de novo."), P_K0, 0, 2);
 }
 
 static void settings_screen(const struct ui_state *st)
 {
-	tabs(5);
-	panel(TAB_Y, TAB_H, S_SYSTEM, T("Settings", "Ajustes"), 0);
-	ui_screen(12, TAB_Y + 26, 296, TAB_H - 30);
+	tabs(6);
+	tab_panel(S_SYSTEM, T("Settings", "Ajustes"), 0);
+	ui_screen(SX + 4, TAB_Y + 26, SW - 8, TAB_H - 30);
 	settings_rows(st);
 }
 
@@ -482,51 +499,82 @@ static void about_screen(const struct ui_state *st)
 // What the Drive is at, as drive.cpp says it.
 static const char *busy(const char *s)
 {
-	return s[0] == 's' ? T("sending", "enviando") : s[0] == 'l' ? T("listing", "listando") : s[0] == 'r' ? T("restoring", "restaurando") : s;
+	return s[0] == 's' ? T("sending", "enviando") : s[0] == 'l' ? T("listing", "listando") : s[0] == 'r' ? T("restoring", "baixando") : s;
 }
 
 static void drive_screen(const struct ui_state *st)
 {
-	char n[16], s[64];
-	int y = TAB_Y + 30;
+	char s[64];
+	int y = TAB_Y + 30, x = SX + 8, right;
 	tabs(4);
-	int on = st->drive_state == 3;  // the account in the title bar: the QR of its folder takes the panel's right
+	int on = st->drive_state == 3;  // the account in the title bar
 	const char *who = on && st->drive_account && st->drive_account[0] ? st->drive_account : 0;
-	int alone = who && ui_text_w(who) + ui_text_w("Google Drive") > 236;  // a long address: whole, in the title's place
-	panel(TAB_Y, TAB_H, S_SAVE, alone ? who : "Google Drive", alone || !on ? 0 : who ? who : T("connected", "conectado"));
+	tab_panel(S_SAVE, who ? who : "Google Drive", 0);
 	switch (st->drive_state) {
 	case 2:  // DRIVE_CODE
-		ui_text(18, y, T("On a phone, open", "No celular, abra"), P_SOFT); y += ROW;
-		ui_text(18, y, "google.com/device", P_PALE); y += ROW + 4;
-		ui_text(18, y, T("and type this code:", "e digite este código:"), P_SOFT); y += ROW + 4;
-		ui_frame(16, y, 150, 22, P_FIELD, P_BLACK, P_K1, 1);
-		ui_text(24, y + 2, st->drive_code ? st->drive_code : "", P_GOLD); y += 30;
-		ui_text(18, y, T("Waiting for Google...", "Esperando o Google..."), P_K0);
-		qr(st, T("scan to open", "aponte a câmera"));
+		right = qr(st, T("scan to open", "aponte a câmera"));
+		y = para(x, y, right - x, T("On a phone, open", "No celular, abra"), 0, P_SOFT);
+		ui_text_fit(x, y, "google.com/device", P_PALE, right - x); y += ROW + 4;
+		y = para(x, y, right - x, T("and type this code:", "e digite este código:"), 0, P_SOFT) + 4;
+		ui_frame(x - 2, y, right - x, 22, P_FIELD, P_BLACK, P_K1, 1);
+		ui_text_fit(x + 6, y + 2, st->drive_code ? st->drive_code : "", P_GOLD, right - x - 10); y += 30;
+		para(x, y, right - x, T("Waiting for Google...", "Esperando o Google..."), 0, P_K0);
 		break;
 	case 3:  // DRIVE_ON
-		snprintf(n, sizeof n, "%d", st->drive_copies);
-		qr(st, T("open the folder", "abra a pasta"));
-		line(y, T("Last copy", "Atualizado"), st->drive_last && st->drive_last[0] ? st->drive_last : "-", P_PALE); y += ROW + 3;
-		snprintf(s, sizeof s, T("%d in the copy", "%d na cópia"), st->drive_saves);
-		line(y, T("Saves", "Saves"), s, P_PALE); y += ROW + 3;
-		snprintf(s, sizeof s, T("%s in the Drive", "%s no Drive"), n);
-		line(y, T("Copies", "Cópias"), s, P_PALE); y += ROW + 3;
-		if (st->drive_busy && st->drive_busy[0]) { line(y, T("Now", "Agora"), busy(st->drive_busy), P_A); break; }
-		ui_text(18, y + 4, T("A copy goes up by itself", "Uma cópia sobe sozinha"), P_K0); y += ROW;
-		ui_text(18, y + 4, T("when a game starts.", "quando um jogo abre."), P_K0);
+		right = qr(st, T("open the folder", "abra a pasta"));
+		line_w(y, T("Copied", "Cópia"), st->drive_last && st->drive_last[0] ? st->drive_last : "-", P_PALE, right - VX); y += ROW + 3;
+		snprintf(s, sizeof s, T("%d copied", "%d na cópia"), st->drive_saves);
+		line_w(y, T("Saves", "Saves"), s, P_PALE, right - VX); y += ROW + 3;
+		snprintf(s, sizeof s, T("%d in Drive", "%d no Drive"), st->drive_copies);
+		line_w(y, T("Copies", "Cópias"), s, P_PALE, right - VX); y += ROW + 3;
+		if (st->drive_busy && st->drive_busy[0]) { line_w(y, T("Now", "Agora"), busy(st->drive_busy), P_A, right - VX); break; }
+		para(x, y + 4, right - x, T("A copy goes up by itself", "Uma cópia sobe sozinha"), T("when a game starts.", "quando um jogo abre."), P_K0);
 		break;
 	case 1:  // DRIVE_ASKING
-		ui_text(18, y, T("Asking Google for a code...", "Pedindo um código ao Google..."), P_PALE);
+		para(x, y, SW - 16, T("Asking Google for a code...", "Pedindo um código ao Google..."), 0, P_PALE);
 		break;
 	default:  // DRIVE_OFF, DRIVE_ERROR
-		if (st->drive_state == 4) { ui_text_fit(18, y, st->drive_error && st->drive_error[0] ? st->drive_error : T("Something went wrong.", "Algo deu errado."), P_BAD, 284); y += ROW + 6; }
-		ui_text(18, y, T("Your saves, copied by", "Seus saves, copiados"), P_PALE); y += ROW;
-		ui_text(18, y, T("themselves to your Drive.", "sozinhos pro seu Drive."), P_PALE); y += ROW + 6;
-		ui_text(18, y, T("Scan to link the account", "Aponte a câmera e vincule"), P_SOFT); y += ROW;
-		ui_text(18, y, T("on the Link's page.", "a conta na página do Link."), P_SOFT); y += ROW + 6;
-		ui_text(18, y, T("Or press A: a code here.", "Ou aperte A: código aqui."), P_K0);
-		qr(st, T("link by phone", "vincule pelo celular"));
+		right = qr(st, 0);
+		if (st->drive_state == 4) y = para(x, y, right - x, st->drive_error && st->drive_error[0] ? st->drive_error : T("Something went wrong.", "Algo deu errado."), 0, P_BAD) + 6;
+		y = para(x, y, right - x, T("Your saves, copied by", "Seus saves, copiados"), T("themselves to your Drive.", "sozinhos pro seu Drive."), P_PALE) + 6;
+		y = para(x, y, right - x, T("Scan to link the account", "Aponte a câmera e vincule"), T("on the Link's page.", "a conta na página do Link."), P_SOFT) + 6;
+		para(x, y, right - x, T("Or press A: a code here.", "Ou aperte A: código aqui."), 0, P_K0);
+	}
+}
+
+// Discord: what the Saturn plays on its owner's profile. Linked as the Drive is: a code typed on a phone, the QR opens
+// Discord's page with the code in it.
+static void discord_screen(const struct ui_state *st)
+{
+	int y = TAB_Y + 30, x = SX + 8, right;
+	tabs(5);
+	tab_panel(S_NET, "Discord", st->discord_state == 3 ? T("linked", "vinculado") : 0);
+	switch (st->discord_state) {
+	case 2:  // DISCORD_CODE
+		right = qr(st, T("scan to open", "aponte a câmera"));
+		y = para(x, y, right - x, T("On a phone, open", "No celular, abra"), 0, P_SOFT);
+		ui_text_fit(x, y, "discord.com/activate", P_PALE, right - x); y += ROW + 4;
+		y = para(x, y, right - x, T("and type this code:", "e digite este código:"), 0, P_SOFT) + 4;
+		ui_frame(x - 2, y, right - x, 22, P_FIELD, P_BLACK, P_K1, 1);
+		ui_text_fit(x + 6, y + 2, st->discord_code ? st->discord_code : "", P_GOLD, right - x - 10); y += 30;
+		para(x, y, right - x, T("Waiting for Discord...", "Esperando o Discord..."), 0, P_K0);
+		break;
+	case 3:  // DISCORD_ON
+		line_w(y, T("Account", "Conta"), st->discord_account && st->discord_account[0] ? st->discord_account : "-", P_GOLD, SW - 70); y += ROW + 3;
+		line_w(y, T("Status", "Estado"), T("on your profile", "no seu perfil"), P_A, SW - 70); y += ROW + 7;
+		y = para(x, y, SW - 16, T("Your profile shows the game, the time played and the achievements, as a console does.",
+		                          "Seu perfil mostra o jogo, o tempo e as conquistas, como um console mostra."), 0, P_PALE) + 6;
+		para(x, y, SW - 16, T("Only the status: not your messages, friends or servers.", "Só o status: nada das suas mensagens, amigos ou servidores."), 0, P_K0);
+		break;
+	case 1:  // DISCORD_ASKING
+		para(x, y, SW - 16, T("Asking Discord for a code...", "Pedindo um código ao Discord..."), 0, P_PALE);
+		break;
+	default:  // DISCORD_OFF, DISCORD_ERROR
+		right = qr(st, 0);
+		if (st->discord_state == 4) y = para(x, y, right - x, st->discord_error && st->discord_error[0] ? st->discord_error : T("Something went wrong.", "Algo deu errado."), 0, P_BAD) + 6;
+		y = para(x, y, right - x, T("What the Saturn plays, on your Discord profile.", "O que o Saturn joga, no seu perfil do Discord."), 0, P_PALE) + 6;
+		y = para(x, y, right - x, T("Scan to link the account", "Aponte a câmera e vincule"), T("on the Link's page.", "a conta na página do Link."), P_SOFT) + 6;
+		para(x, y, right - x, T("Or press A: a code here.", "Ou aperte A: código aqui."), 0, P_K0);
 	}
 }
 
@@ -581,6 +629,7 @@ void ui_draw(int screen, const struct ui_state *st)
 	case UI_ABOUT: about_screen(st); break;
 	case UI_SHEET: sheet_screen(st); break;
 	case UI_DRIVE: drive_screen(st); break;
+	case UI_DISCORD: discord_screen(st); break;
 	case UI_KEYBOARD:
 		panel(PANEL_Y, PANEL_H, S_NET, st->field_label, 0);
 		keyboard_rows(st);

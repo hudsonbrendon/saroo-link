@@ -262,6 +262,7 @@ DiscordView discord_view() {
     v.state = state;
     xSemaphoreTake(lock, portMAX_DELAY);
     v.code = state == CODE ? user_code : String();
+    v.url = state == CODE ? verify_url : String();
     v.account = account, v.error = problem;
     xSemaphoreGive(lock);
     return v;

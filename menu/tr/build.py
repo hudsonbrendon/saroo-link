@@ -99,20 +99,24 @@ def width(s, jersey, stock):
 
 # The room each text has on the 320-pixel screen (screens.c), by its English: what is not here has the footer's line.
 ROOM = {
-    74: "Status|Network|Address|Signal|Updates|Account|Points|Games|Last copy|Saves|Copies|Now",  # line(): the value starts at 96
-    190: "Unlocks show over the game,|on the TV.|Scan to sign in on the|Link's page, from a phone.|Or press A and type here."
-         "|On a phone, open|and type this code:|Waiting for Google...|A copy goes up by itself|when a game starts."
-         "|Your saves, copied by|themselves to your Drive.|Scan to link the account"
-         "|on the Link's page.|Or press A: a code here.|Something went wrong.|never played",  # beside a QR; the time played
-    126: "open on a phone|your profile|sign in by phone|scan to open|open the folder|link by phone",  # under a QR
+    58: "Status|Network|Signal|Updates|Account|Points|Games|Copied|Saves|Copies|Now",  # line_w(): the value starts at SX + 70
+    9999: "Unlocks show over the game,|on the TV.|Scan to sign in on the|Link's page, from a phone.|Or press A and type here."
+          "|On a phone, open|and type this code:|Waiting for Google...|A copy goes up by itself|when a game starts."
+          "|Your saves, copied by|themselves to your Drive.|Scan to link the account"
+          "|on the Link's page.|Or press A: a code here.|Something went wrong.|No saves on the card yet."
+          "|Asking Google for a code...|Asking Discord for a code...|Waiting for Discord..."
+          "|What the Saturn plays, on your Discord profile."
+          "|Your profile shows the game, the time played and the achievements, as a console does."
+          "|Only the status: not your messages, friends or servers.",  # para(): in lines, as wide as there is room
+    180: "open on a phone|your profile|scan to open|open the folder",  # under a QR: up to three lines of 60
+    400: "Applies now, and is saved on the card.|Saved on the card, for the next power-on.",  # Settings' foot: two lines
     120: "Connected|Disconnected",  # header(): under the wordmark, left of the address
-    112: "%s is out|by hand|connected|not answering|signed out|%d of %d|%d in the copy|%s in the Drive|sending|listing|restoring",  # line()'s value
-    150: "Language|Theme|Game order|Menu music|Menu picture|Firmware updates|Remove from the card|Cover|Expansion RAM|no achievements"
-         "|Favourite|Cheats|About the game",
-    130: "as on the card|A to Z|Z to A|none on the card|on|off|automatic|none|on the card|options"
+    78: "%s is out|by hand|connected|offline|signed out|%d of %d|%d copied|%d in Drive|sending|listing|restoring",  # line_w()'s value, beside a QR
+    150: "Remove from the card|Cover|Expansion RAM|no achievements|Favourite|Cheats|About the game"
+         "|Wi-Fi networks|Saves on the card|Settings|Searching...|on your profile",
+    126: "original|A to Z|Z to A|on|off|automatic|none|on the card|options"
          "|yes|no|%d of %d on|cheats|lists found|about",
-    200: "Wi-Fi networks|Saves on the card|Settings|Searching...|No saves on the card yet.",
-    284: "Applies now, and is saved on the card.|Saved on the card, for the next power-on.|The folder and every file in it."
+    284: "The folder and every file in it."
          "|A removes it. A new one: by the web page.|The RAM cartridge the game wants.|Gone at the next power-on."
          "|Counts from its next start.|A marks it with a star in the list."
          "|Action Replay codes, written into the game|while it runs. Its achievements wait.|What Wikipedia says of it."
@@ -120,15 +124,20 @@ ROOM = {
          "|On ones go into the game as it runs.|Looking it up on Wikipedia...|Wikipedia has nothing on it."
          "|Wikipedia did not answer.",
     240: "A adds it, every cheat off.",
-    64: "in use|block|blocks|no cover",
+    64: "in use|block|blocks|no cover|linked",
     48: "Shift|Space|Delete|OK",  # the keyboard's keys
 }
-TABS = ["Link", "Wi-Fi", "Trophies", "Saves", "Drive", "Settings"]  # tabs(): 8 + (w + 8 + 2) each, up to 313
+# Settings' rows (screens.c settings_rows()): the name and its widest value share 164 pixels, the value at most 126.
+SETTINGS = [(("Game order", "Ordem dos jogos"), [("original", "original"), ("A to Z", "A a Z"), ("Z to A", "Z a A")]),
+            (("Menu music", "Música do menu"), [("none", "nenhuma"), ("on", "ligada"), ("off", "desligada")]),
+            (("Menu picture", "Fundo do menu"), [("none", "nenhum"), ("on", "ligado"), ("off", "desligado")]),
+            (("Firmware", "Atualização"), [("automatic", "automática"), ("off", "desligada")])]
+TABS = ["Link", "Wi-Fi", "Trophies", "Saves", "Drive", "Discord", "Settings"]  # tabs(): a column, 60 pixels of text each
 # The footer's hints that show together (link_menu.c): the pad's buttons from the left, the named keys from the right.
 FOOTERS = [("Enter", "START:Link"), ("Play", "Back", "L R:Page", "X:Options"), ("Open", "Back", "START:Link"),
            ("Type", "Delete", "Back", "START:OK"), ("Connect", "Back", "L R:Tab"), ("Sign out", "Back", "L R:Tab"),
            ("Sign in", "Back", "L R:Tab"), ("Back up", "Back", "L R:Tab", "X:Delete"), ("Change", "Back", "L R:Tab"),
-           ("Sync now", "Back", "L R:Tab", "X:Unlink"), ("Update", "Back", "L R:Tab", "X:Auto"),
+           ("Sync now", "Back", "L R:Tab", "X:Unlink"), ("Back", "L R:Tab", "X:Unlink"), ("Update", "Back", "L R:Tab", "X:Auto"),
            ("Play", "Back", "L R:Game", "X:Options"), ("On/off", "Back", "X:Look up"), ("Add", "Back"), ("Back", "UP DOWN:Scroll"), ("Open", "Back")]
 
 
@@ -143,9 +152,14 @@ def fits(texts, key_of, jersey, stock):
         px = room.get(pair[0], 296)
         if w(t) > px:
             said.append(f"{key_of[pair]!r}: {t!r} is {w(t)} pixels wide, of {px}")
-    tabs = sum(w(by_en[n]) for n in TABS)
-    if tabs > 248:
-        said.append(f"the six tabs ({', '.join(by_en[n] for n in TABS)}) are {tabs} pixels of text, of 248")
+    for name, values in SETTINGS:
+        if name in texts:
+            v = max(min(w(texts[x]), 126) for x in values)
+            if w(texts[name]) > 164 - v:
+                said.append(f"the setting {texts[name]!r} is {w(texts[name])} pixels wide, of {164 - v} beside its values")
+    for n in TABS:
+        if w(by_en[n]) > 60:
+            said.append(f"the tab {by_en[n]!r} is {w(by_en[n])} pixels wide, of 60")
     for hints in FOOTERS:
         left, right = 10, 310
         for h in hints:

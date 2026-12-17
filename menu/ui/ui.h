@@ -48,7 +48,7 @@ void ui_qr(int x, int y, const unsigned char *m, int n, int scale);  // m: n*n, 
 
 // What the screens show. The menu fills it from its own menus and from the Link.
 #define UI_ROWS 8
-enum { UI_LIST, UI_GAMES, UI_LINK, UI_WIFI, UI_RA, UI_SAVES, UI_KEYBOARD, UI_SETTINGS, UI_DRIVE, UI_GAME, UI_PLAYED, UI_CHEATS, UI_ABOUT, UI_SHEET, UI_SCREENS };
+enum { UI_LIST, UI_GAMES, UI_LINK, UI_WIFI, UI_RA, UI_SAVES, UI_KEYBOARD, UI_SETTINGS, UI_DRIVE, UI_GAME, UI_PLAYED, UI_CHEATS, UI_ABOUT, UI_SHEET, UI_DISCORD, UI_SCREENS };
 enum { H_A = 1, H_B, H_C, H_KEY };  // a footer hint: one of the pad's buttons, or a key with its name (START, L/R)
 struct ui_hint { int button; const char *key, *text; };
 struct ui_net { const char *ssid; int level; int lock; };
@@ -84,6 +84,7 @@ struct ui_state {
 	int card_known, card[8];  // the card's settings (link_mail.h: SET_*); known: the Link has read them
 	const char *theme_name;
 	int drive_state, drive_copies, drive_saves; const char *drive_code, *drive_account, *drive_last, *drive_busy, *drive_error;
+	int discord_state; const char *discord_code, *discord_account, *discord_error;  // Discord: link_mail.h's DISCORD_*, as the Drive's
 };
 
 void ui_draw(int screen, const struct ui_state *st);       // the whole screen

@@ -13,6 +13,7 @@
 #include <vector>
 #include "card_path.h"
 #include "cart.h"
+#include "discord.h"
 #include "drive.h"
 #include "about_text.h"
 #include "cheats.h"
@@ -201,12 +202,27 @@ static void put_drive(bool force) {
     strlcpy(d.account, v.account.c_str(), sizeof d.account);
     strlcpy(d.busy, v.busy.c_str(), sizeof d.busy);
     strlcpy(d.error, v.error.c_str(), sizeof d.error);
-    if (v.last.length() >= 16)  // Google's "2026-12-14T15:04:05.000Z"; the Link keeps no time zone
-        snprintf(d.last, sizeof d.last, "%s/%s %s UTC", v.last.substring(8, 10).c_str(), v.last.substring(5, 7).c_str(), v.last.substring(11, 16).c_str());
+    if (v.last.length() >= 10)  // Google's "2026-12-14T15:04:05.000Z": the day only (the Link keeps no time zone, a UTC hour misleads)
+        snprintf(d.last, sizeof d.last, "%s/%s", v.last.substring(8, 10).c_str(), v.last.substring(5, 7).c_str());
     if ((force || memcmp(&d, &last, sizeof d)) && wr(OFF(drive), &d, sizeof d)) last = d;
     // the page where the code is typed; once linked, the folder the copies are in
     String url = v.state == DRIVE_CODE ? "https://www.google.com/device" : v.folder.length() ? "https://drive.google.com/drive/folders/" + v.folder : "";
     if ((force || url != qr_shown) && put_qr(OFF(drive_qr), url)) qr_shown = url;
+}
+
+// Discord for its tab: the state, and Discord's page with the code in it as a QR while the code waits.
+static void put_discord(bool force) {
+    static mail_discord last;
+    static String qr_shown = "-";
+    mail_discord d = {};
+    DiscordView v = discord_view();
+    put32((uint8_t *)&d.state, v.state);
+    strlcpy(d.code, v.code.c_str(), sizeof d.code);
+    strlcpy(d.account, v.account.c_str(), sizeof d.account);
+    strlcpy(d.error, v.error.c_str(), sizeof d.error);
+    if ((force || memcmp(&d, &last, sizeof d)) && wr(OFF(discord), &d, sizeof d)) last = d;
+    String url = v.state == DISCORD_CODE ? (v.url.length() ? v.url : String("https://discord.com/activate")) : "";
+    if ((force || url != qr_shown) && put_qr(OFF(discord_qr), url)) qr_shown = url;
 }
 
 // The card's settings for the Settings tab: two numbers of saroocfg.txt, and whether the menu's music and picture
@@ -784,6 +800,12 @@ static void handle(uint32_t seq, uint32_t req, uint32_t lang, const char *a, con
         answer(seq, 0, what == "connect" ? T("Asking Google for a code...", "Pedindo um código ao Google...")
                        : what == "disconnect" ? T("Drive disconnected; the copies stay there.", "Drive desconectado; as cópias ficam lá.")
                                               : T("Sending the saves to the Drive...", "Copiando os saves pro Drive..."));
+    } else if (req == REQ_DISCORD) {
+        String what = a;
+        if (what == "connect") discord_connect();
+        else if (what == "disconnect") discord_disconnect();
+        answer(seq, 0, what == "connect" ? T("Asking Discord for a code...", "Pedindo um código ao Discord...")
+                                         : T("Discord unlinked: status removed.", "Discord desvinculado: status removido."));
     } else if (req == REQ_LANG) {
         bool ok = lang < 14 && config_set("lang_id", String(lang));  // language.c has 14
         logf("menu: lang_id %lu %s", (unsigned long)lang, ok ? "saved on the card" : "NOT saved");
@@ -849,7 +871,7 @@ static void poll() {
     }
     bool fresh = !was;
     put_tr(be32(head + OFF(lang)), fresh);
-    if (fresh || polls % 4 == 0) put_state(fresh), put_drive(fresh);
+    if (fresh || polls % 4 == 0) put_state(fresh), put_drive(fresh), put_discord(fresh);
     if (fresh || polls % 8 == 0) put_games(fresh);
     if (fresh || polls % 240 == 0) put_card();  // the page may change them too: every minute
     polls++;

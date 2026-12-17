@@ -118,7 +118,7 @@ int main(int argc, char **argv)
 	struct ui_state st = {
 		.link = 1, .version = "0.2.0", .ssid = "Casa", .ip = "192.168.1.50", .clock = "14:32", .ra_user = "someone",
 		.rssi = -52, .ra_points = 1234, .ra_games = 19, .games_total = 35, .lang_name = lang_names[lang],
-		.game_known = 1, .game_exmem = 2, .game_cover = 1, .game_name = "X-Men vs. Street Fighter", .game_gid = "T-1226G   V1.002", .card_known = 1, .card = {1, 1, 1, 2}, .drive_state = 2, .drive_code = "FTZ-SQQ-WKQF", .drive_account = "someone@gmail.com", .drive_last = "14/12 15:04 UTC", .drive_copies = 7, .drive_saves = 6, .drive_busy = "",
+		.game_known = 1, .game_exmem = 2, .game_cover = 1, .game_name = "X-Men vs. Street Fighter", .game_gid = "T-1226G   V1.002", .card_known = 1, .card = {1, 1, 1, 2}, .drive_state = 2, .drive_code = "FTZ-SQQ-WKQF", .drive_account = "someone@gmail.com", .drive_last = "14/12", .drive_copies = 7, .drive_saves = 6, .drive_busy = "", .discord_state = 2, .discord_code = "K7QD-M2XP", .discord_account = "99hud",
 		.game_fav = 1, .game_secs = 11100, .game_cheats = 5, .game_on = 2, .game_last = "15/12/2026",
 		.played = {{"Daytona USA", "15/12/2026", 11100, 1}, {"Panzer Dragoon Saga", "14/12/2026", 46800, 1}, {"Guardian Heroes", "15/12/2026", 1500, 0},
 		           {"NiGHTS into Dreams...", "13/12/2026", 3720, 0}, {"Sega Rally Championship", "11/12/2026", 600, 0}}, .nplayed = 5,
@@ -142,7 +142,7 @@ int main(int argc, char **argv)
 	struct ui_hint game_hints[4] = {{H_A, 0, T("Play", "Jogar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Page", "Página")}, {H_KEY, "X", T("Options", "Opções")}};
 	struct ui_hint link_hints[4] = {{H_A, 0, T("Change", "Trocar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}};  // Settings'
 	struct ui_hint key_hints[4] = {{H_A, 0, T("Type", "Digitar")}, {H_B, 0, T("Delete", "Apagar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "START", "OK"}};
-	static const char *const names[UI_SCREENS] = {"0-menu", "1-games", "2-link", "3-wifi", "4-retroachievements", "5-saves", "6-keyboard", "7-settings", "8-drive", "9-game", "10-played", "11-cheats", "12-about", "13-sheet"};
+	static const char *const names[UI_SCREENS] = {"0-menu", "1-games", "2-link", "3-wifi", "4-retroachievements", "5-saves", "6-keyboard", "7-settings", "8-drive", "9-game", "10-played", "11-cheats", "12-about", "13-sheet", "14-discord"};
 	for (int s = 0; s < UI_SCREENS; s++) {
 		char path[512];
 		if (s == UI_PLAYED) continue;  // drawn by no tab now
@@ -176,7 +176,7 @@ int main(int argc, char **argv)
 		} else if (s == UI_ABOUT) {
 			struct ui_hint h[4] = {{H_C, 0, T("Back", "Voltar")}, {H_KEY, "UP DOWN", T("Scroll", "Rolar")}};
 			memcpy(st.hints, h, sizeof st.hints);
-		} else if (s == UI_DRIVE) {
+		} else if (s == UI_DRIVE || s == UI_DISCORD) {
 			struct ui_hint h[4] = {{H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}};
 			memcpy(st.hints, h, sizeof st.hints);
 		} else if (s == UI_LINK) {
@@ -245,17 +245,28 @@ int main(int argc, char **argv)
 			snprintf(path, sizeof path, "%s/7-settings-music.png", dir);
 			png(path);
 		}
-		if (s == UI_RA || s == UI_DRIVE) {  // and signed out: the QR is the Link's page
+		if (s == UI_RA || s == UI_DRIVE || s == UI_DISCORD) {  // and signed out: the QR is the Link's page
 			const char *user = st.ra_user;
-			int state = st.drive_state;
+			int state = st.drive_state, dstate = st.discord_state;
 			struct ui_hint h[4] = {{H_A, 0, s == UI_RA ? T("Sign in", "Entrar") : T("Connect", "Conectar")}, {H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}};
 			memcpy(st.hints, h, sizeof st.hints);
-			st.ra_user = 0, st.drive_state = 0;
+			st.ra_user = 0, st.drive_state = 0, st.discord_state = 0;
 			memset(fb, 0, sizeof fb);
 			ui_draw(s, &st);
 			snprintf(path, sizeof path, "%s/%s-out.png", dir, names[s]);
 			png(path);
-			st.ra_user = user, st.drive_state = state;
+			st.ra_user = user, st.drive_state = state, st.discord_state = dstate;
+		}
+		if (s == UI_DISCORD) {  // once linked: no QR, the account
+			struct ui_hint h[4] = {{H_C, 0, T("Back", "Voltar")}, {H_KEY, "L R", T("Tab", "Aba")}, {H_KEY, "X", T("Unlink", "Sair")}};
+			memcpy(st.hints, h, sizeof st.hints);
+			int n = st.qr_n;
+			st.discord_state = 3, st.qr_n = 0;
+			memset(fb, 0, sizeof fb);
+			ui_draw(s, &st);
+			snprintf(path, sizeof path, "%s/14-discord-on.png", dir);
+			png(path);
+			st.discord_state = 2, st.qr_n = n;
 		}
 		if (s == UI_DRIVE) {  // and once signed in
 			st.drive_state = 3;

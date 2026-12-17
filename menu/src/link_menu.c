@@ -309,6 +309,7 @@ static int tick(void)
 	for (int i = 0; i < 0x94 / 4; i++)
 		if (i != 1) sum = sum * 31 + p[i];  // all but the signal (it moves all the time; its bars count)
 	for (u32 *q = (u32 *)&mb->drive; q < (u32 *)(&mb->drive + 1); q++) sum = sum * 31 + *q;
+	for (u32 *q = (u32 *)&mb->discord; q < (u32 *)(&mb->discord + 1); q++) sum = sum * 31 + *q;
 	for (int i = 0; i <= SETS; i++) sum = sum * 31 + (&mb->card_known)[i];
 	if (screen == UI_GAMES)
 		for (int i = 0; i < st.n; i++) sum = sum * 31 + mb->games[page * PAGE_ITEMS + first + i] + fav(page * PAGE_ITEMS + first + i) * 7;
@@ -572,9 +573,9 @@ static int keyboard(const char *label, char *out, int max, int secret)
 	}
 }
 
-enum { TAB_LINK, TAB_WIFI, TAB_RA, TAB_SAVES, TAB_DRIVE, TAB_SETTINGS, TABS };
-static const int tab_screen[TABS] = {UI_LINK, UI_WIFI, UI_RA, UI_SAVES, UI_DRIVE, UI_SETTINGS};
-static const int tab_mail[TABS] = {SCREEN_MENU, SCREEN_WIFI, SCREEN_RA, SCREEN_SAVES, SCREEN_MENU, SCREEN_MENU};
+enum { TAB_LINK, TAB_WIFI, TAB_RA, TAB_SAVES, TAB_DRIVE, TAB_DISCORD, TAB_SETTINGS, TABS };  // screens.c's tabs(), in its order
+static const int tab_screen[TABS] = {UI_LINK, UI_WIFI, UI_RA, UI_SAVES, UI_DRIVE, UI_DISCORD, UI_SETTINGS};
+static const int tab_mail[TABS] = {SCREEN_MENU, SCREEN_WIFI, SCREEN_RA, SCREEN_SAVES, SCREEN_MENU, SCREEN_MENU, SCREEN_MENU};
 
 // The cursor of a list n long, rows of it on the screen from top: one step (dir), round at the ends.
 static void step(int *cur, int *top, int n, int rows, int dir)
@@ -590,9 +591,13 @@ static void fill_tab(int tab)
 	st.qr_n = 0;
 	st.drive_state = alive ? (int)RD(drive.state) : DRIVE_OFF;
 	int drive_on = st.drive_state == DRIVE_ON, drive_off = st.drive_state == DRIVE_OFF || st.drive_state == DRIVE_ERROR;
-	// Signed out of RetroAchievements or of the Drive: the Link's page, where a phone does it. Then the profile, Google's page.
-	struct mail_qr *q = tab == TAB_LINK || (tab == TAB_RA && !st.ra_user) || (tab == TAB_DRIVE && drive_off) ? &mb->web
-	                  : tab == TAB_RA ? &mb->profile : tab == TAB_DRIVE && (st.drive_state == DRIVE_CODE || drive_on) ? &mb->drive_qr : 0;
+	st.discord_state = alive ? (int)RD(discord.state) : DISCORD_OFF;
+	int discord_on = st.discord_state == DISCORD_ON, discord_off = st.discord_state == DISCORD_OFF || st.discord_state == DISCORD_ERROR;
+	// Signed out of RetroAchievements, the Drive or Discord: the Link's page, where a phone does it. Then the profile,
+	// Google's page, Discord's with the code in it.
+	struct mail_qr *q = tab == TAB_LINK || (tab == TAB_RA && !st.ra_user) || (tab == TAB_DRIVE && drive_off) || (tab == TAB_DISCORD && discord_off) ? &mb->web
+	                  : tab == TAB_RA ? &mb->profile : tab == TAB_DRIVE && (st.drive_state == DRIVE_CODE || drive_on) ? &mb->drive_qr
+	                  : tab == TAB_DISCORD && st.discord_state == DISCORD_CODE ? &mb->discord_qr : 0;
 	u32 qn = alive && q ? *(volatile u32 *)&q->n : 0;
 	if (qn && qn * qn <= MAIL_QR) st.qr = q->m, st.qr_n = qn;
 	st.nnets = alive ? RD(nnets) : 0;
@@ -616,6 +621,9 @@ static void fill_tab(int tab)
 	d->code[15] = d->account[47] = d->last[19] = d->busy[11] = d->error[47] = 0;
 	st.drive_copies = RD(drive.copies), st.drive_saves = RD(drive.saves);
 	st.drive_code = d->code, st.drive_account = d->account, st.drive_last = d->last, st.drive_busy = d->busy, st.drive_error = d->error;
+	struct mail_discord *dc = &mb->discord;
+	dc->code[15] = dc->account[47] = dc->error[63] = 0;
+	st.discord_code = dc->code, st.discord_account = dc->account, st.discord_error = dc->error;
 	st.card_known = alive && RD(card_known);
 	for (int i = 0; i < SETS; i++) st.card[i] = RD(card[i]);
 	int n = tab == TAB_WIFI ? st.nnets : tab == TAB_SAVES ? st.nsaves : tab == TAB_SETTINGS ? SETS + 1 : 0;
@@ -632,10 +640,11 @@ static void fill_tab(int tab)
 	if (tab == TAB_SETTINGS) hint(0, H_A, 0, "Change", "Trocar");
 	if (tab == TAB_DRIVE && drive_on) hint(0, H_A, 0, "Sync now", "Sincronizar");
 	if (tab == TAB_DRIVE && drive_off) hint(0, H_A, 0, "Connect", "Conectar");
-	int first = tab == TAB_DRIVE && !drive_on && !drive_off ? 0 : 1;
+	if (tab == TAB_DISCORD && discord_off) hint(0, H_A, 0, "Connect", "Conectar");
+	int first = (tab == TAB_DRIVE && !drive_on && !drive_off) || (tab == TAB_DISCORD && !discord_off) ? 0 : 1;
 	hint(first, H_C, 0, "Back", "Voltar");
 	hint(first + 1, H_KEY, "L R", "Tab", "Aba");
-	if (tab == TAB_DRIVE && drive_on) hint(first + 2, H_KEY, "X", "Unlink", "Sair");
+	if ((tab == TAB_DRIVE && drive_on) || (tab == TAB_DISCORD && discord_on)) hint(first + 2, H_KEY, "X", "Unlink", "Sair");
 }
 
 static void enter_tab(int tab)
@@ -670,6 +679,8 @@ static void act(int tab)
 		ask(REQ_DRIVE, "sync", 0, T("Sending the saves to the Drive...", "Copiando os saves pro Drive..."));
 	} else if (tab == TAB_DRIVE && (st.drive_state == DRIVE_OFF || st.drive_state == DRIVE_ERROR)) {
 		ask(REQ_DRIVE, "connect", 0, T("Asking Google for a code...", "Pedindo um código ao Google..."));
+	} else if (tab == TAB_DISCORD && (st.discord_state == DISCORD_OFF || st.discord_state == DISCORD_ERROR)) {
+		ask(REQ_DISCORD, "connect", 0, T("Asking Discord for a code...", "Pedindo um código ao Discord..."));
 	} else if (tab == TAB_LINK && (st.update & UPDATE_NEWER)) {
 		ask(REQ_UPDATE, "install", 0, T("Asking the Link...", "Perguntando ao Link..."));
 	} else if (tab == TAB_LINK) {
@@ -782,6 +793,13 @@ static void link_screens(void)
 		} else if (tab == TAB_DRIVE && BUTTON_DOWN(c, PAD_X) && st.drive_state == DRIVE_ON) {
 			sure = 0;
 			ask(REQ_DRIVE, "disconnect", 0, T("Disconnecting the Drive...", "Desconectando o Drive..."));
+			draw = 2;
+		} else if (tab == TAB_DISCORD && BUTTON_DOWN(c, PAD_X) && st.discord_state == DISCORD_ON && !sure) {
+			sure = 1, st.status = (char *)T("Press X again to unlink Discord.", "Aperte X de novo pra desvincular o Discord.");
+			draw = 2;
+		} else if (tab == TAB_DISCORD && BUTTON_DOWN(c, PAD_X) && st.discord_state == DISCORD_ON) {
+			sure = 0;
+			ask(REQ_DISCORD, "disconnect", 0, T("Unlinking Discord...", "Desvinculando o Discord..."));
 			draw = 2;
 		}
 	}

@@ -16,7 +16,7 @@ typedef unsigned int uint32_t;
 #define MAIL_MAGIC 0x534C4D4Eu  // "SLMN": the menu is there
 
 // The menu asks (req_seq goes up by one per request), the Link answers (ack_seq = req_seq when done).
-enum { REQ_NONE, REQ_WIFI_SCAN, REQ_WIFI_JOIN, REQ_RA_LOGIN, REQ_RA_LOGOUT, REQ_SAVES, REQ_LANG, REQ_DRIVE, REQ_SET, REQ_GAME, REQ_UPDATE, REQ_PLAYED, REQ_CHEATS, REQ_ABOUT };  // req_arg: the SAROO's lang_id; REQ_DRIVE: req_text[0] connect|disconnect|sync
+enum { REQ_NONE, REQ_WIFI_SCAN, REQ_WIFI_JOIN, REQ_RA_LOGIN, REQ_RA_LOGOUT, REQ_SAVES, REQ_LANG, REQ_DRIVE, REQ_SET, REQ_GAME, REQ_UPDATE, REQ_PLAYED, REQ_CHEATS, REQ_ABOUT, REQ_DISCORD };  // req_arg: the SAROO's lang_id; REQ_DRIVE: req_text[0] connect|disconnect|sync; REQ_DISCORD: connect|disconnect
 // REQ_SET: req_text[0] one of SET_KEYS, req_text[1] its new value (a number)
 // REQ_GAME: req_text[0] the game's place in the SAROO's list (IMGINFO, decimal), req_text[1] "" (tell), "exmem=<0|1|2>", "cover=0"
 // (taken away), "fav=<0|1>" or "remove"; the answer in game
@@ -33,6 +33,7 @@ enum { SCREEN_MENU, SCREEN_WIFI, SCREEN_RA, SCREEN_SAVES };
 enum { FLAG_WIFI = 1, FLAG_RA = 2, FLAG_AP = 4 };
 enum { UPDATE_AUTO = 1, UPDATE_NEWER = 2 };  // update: installs by itself; latest is newer than version
 enum { DRIVE_OFF, DRIVE_ASKING, DRIVE_CODE, DRIVE_ON, DRIVE_ERROR };  // drive.cpp's states
+enum { DISCORD_OFF, DISCORD_ASKING, DISCORD_CODE, DISCORD_ON, DISCORD_ERROR };  // discord.cpp's
 // The card's settings on the Settings tab, as card[] holds them. music, background: 0 none on the card, 1 on, 2
 // put aside (the file renamed *.off, so the SAROO does not find it). link_theme: ui.h's theme, a key of saroocfg.txt
 // that the SAROO itself does not know.
@@ -54,6 +55,7 @@ struct mail_game { uint32_t index, known, exmem, cover; char folder[64], gid[20]
 struct mail_played { uint32_t index, fav, secs; char name[48], last[16]; };  // index: its place in the SAROO's list
 struct mail_cheat { char name[44]; uint32_t on; };
 struct mail_drive { uint32_t state, copies; char code[16], account[48], last[20], busy[12], error[48]; uint32_t saves; };  // saves: in the Link's copy of the card's save file
+struct mail_discord { uint32_t state; char code[16], account[48], error[64]; };  // account: the owner's name on Discord
 
 struct mail {
 	// 0x000 the menu's
@@ -87,14 +89,19 @@ struct mail {
 	uint8_t pad4[0x2A00 - 0x28E8];
 	// 0x2A00 the copies of the saves in Google Drive, and the sign-in page's address as a QR code
 	struct mail_drive drive;
-	uint8_t pad5[0x2C00 - 0x2A9C];
+	uint8_t pad5[0x2B00 - 0x2A9C];
+	// 0x2B00 Discord, where the Saturn's game shows on its owner's profile; its QR is at 0x3800
+	struct mail_discord discord;
+	uint8_t pad5b[0x2C00 - 0x2B00 - sizeof(struct mail_discord)];
 	struct mail_qr drive_qr;
 	// 0x3400 the card's settings (SET_*), and whether the Link has read them (0: not yet)
 	uint32_t card_known, card[SETS];
 	uint8_t pad6[0x3480 - 0x3404 - 4 * SETS];
 	// 0x3480 the game of REQ_GAME
 	struct mail_game game;
-	uint8_t pad7[0x4000 - 0x3480 - sizeof(struct mail_game)];
+	uint8_t pad7[0x3800 - 0x3480 - sizeof(struct mail_game)];
+	// 0x3800 Discord's page with the code in it, as a QR code, while the code waits to be typed
+	struct mail_qr discord_qr;
 	// 0x4000 the Link's own texts in the language of lang (ui.h: ui_tr), when it is not English or Portuguese
 	uint8_t tr[MAIL_TR];
 	// 0x8000 per game of the SAROO's list, a favourite: bit (i & 7) of fav[i / 8]
@@ -127,6 +134,8 @@ _Static_assert(__builtin_offsetof(struct mail, profile) == 0x2000, "mail layout"
 _Static_assert(__builtin_offsetof(struct mail, nsaves) == 0x2800, "mail layout");
 _Static_assert(__builtin_offsetof(struct mail, drive) == 0x2A00, "mail layout");
 _Static_assert(__builtin_offsetof(struct mail, drive_qr) == 0x2C00, "mail layout");
+_Static_assert(__builtin_offsetof(struct mail, discord) == 0x2B00, "mail layout");
+_Static_assert(__builtin_offsetof(struct mail, discord_qr) == 0x3800, "mail layout");
 _Static_assert(__builtin_offsetof(struct mail, card_known) == 0x3400, "mail layout");
 _Static_assert(__builtin_offsetof(struct mail, game) == 0x3480, "mail layout");
 _Static_assert(__builtin_offsetof(struct mail, tr) == 0x4000, "mail layout");

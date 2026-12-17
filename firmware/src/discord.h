@@ -15,7 +15,7 @@ String discord_json();
 // For the TV's menu (menu_link.cpp): the state as discord_json's names, in their order, and what goes with it.
 struct DiscordView {
     int state;
-    String code, account, error;
+    String code, url, account, error;  // url: Discord's page with the code in it
 };
 DiscordView discord_view();
 
