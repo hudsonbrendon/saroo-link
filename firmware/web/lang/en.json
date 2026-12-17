@@ -73,7 +73,6 @@
 "dc-note": "What the Saturn is doing goes to your Discord profile, as a console's game does: the game, RetroAchievements' line and achievements, the time playing. No computer or Discord app needs to be on. The permission is the status only: nothing of your messages, friends or servers.",
 "network": "Network",
 "save-restart": "Save and restart",
-"broker": "broker (empty: off)",
 "port": "Port",
 "save": "Save",
 "ap": "Setup access point: join a Wi-Fi below",
@@ -213,4 +212,15 @@
   "cheats-pick": "pick the list for this disc:",
   "cheats-none": "no list with this game's name",
   "cheats-got": "%s cheats added, all off: tick the ones you want and press Use them",
-  "sv-bkr-none": "That emulator file has no saves in it." }
+  "sv-bkr-none": "That emulator file has no saves in it.",
+"tab-home": "Home",
+"tab-games": "Games",
+"tab-ra": "Trophies",
+"tab-saves": "Saves",
+"tab-online": "Online",
+"tab-menu": "Menu",
+"tab-card": "Card",
+"tab-system": "System",
+"clock-title": "Clock",
+"broker-label": "Server (empty: off)"
+}

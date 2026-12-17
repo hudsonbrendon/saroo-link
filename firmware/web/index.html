@@ -25,8 +25,29 @@ a{color:var(--c);text-decoration:underline;text-decoration-thickness:var(--u);te
 :focus-visible{outline:var(--u) solid var(--b);outline-offset:var(--u)}
 p{margin:0;max-width:70ch}
 .screen{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:20px;padding:18px 14px 60px}
-main{display:grid;gap:20px}
-@media(min-width:820px){main{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}}
+main{display:grid;gap:20px;min-width:0;align-content:start}
+.screen{max-width:1180px}
+
+/* the menu: one key per part of the page; only that part shows (go() in the script). A phone: a 4x2 block of keys
+   over the page; wider: a column of them beside it */
+.body{display:grid;gap:16px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tabs button{appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:4px 2px;
+  border:calc(3*var(--u)) solid transparent;border-image:var(--px-key) 4 fill/calc(3*var(--u));background:none;color:var(--paper);
+  font:400 16px/1 var(--px);text-shadow:0 2px 0 var(--ink);cursor:pointer}
+.tabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs i{flex:none;width:24px;height:24px;background:0 0/24px 24px}
+.tabs button[aria-current]{border-image-source:var(--px-key-down);color:var(--gold)}
+@media(min-width:900px){
+  .body{grid-template-columns:220px minmax(0,1fr);align-items:start;gap:20px}
+  .tabs{grid-template-columns:1fr;position:sticky;top:14px}
+  .tabs button{flex-direction:row;justify-content:flex-start;gap:10px;padding:4px 10px;font-size:22px}
+}
+main>section:not(.on){display:none}
+
+/* the page's language: both keys, the one in use pressed */
+.langs{display:flex;gap:4px}
+.langs button[aria-pressed=true]{border-image-source:var(--px-key-down);color:var(--gold);filter:none}
 
 .top{display:flex;align-items:center;gap:14px}
 .mark{flex:none;width:64px;height:64px;background:var(--px-logo) 0 0/100% 100%}
@@ -118,10 +139,24 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
   <header class="top">
     <div class="mark" role="img" aria-label="SAROO Link"></div>
     <div class="who"><b>SAROO Link</b><span id="where">…</span></div>
-    <button class="tool" id="lang" type="button">PT</button>
+    <div class="langs" role="group" aria-label="Language / Idioma">
+      <button class="tool" type="button" data-lang="pt" lang="pt">PT</button>
+      <button class="tool" type="button" data-lang="en" lang="en">EN</button>
+    </div>
   </header>
+  <div class="body">
+  <nav class="tabs" id="tabs">
+    <button type="button" data-go="home"><i style="background-image:var(--px-system)"></i><span data-t="tab-home">Home</span></button>
+    <button type="button" data-go="games"><i style="background-image:var(--px-disc)"></i><span data-t="tab-games">Games</span></button>
+    <button type="button" data-go="ra"><i style="background-image:var(--px-trophy)"></i><span data-t="tab-ra">Achievements</span></button>
+    <button type="button" data-go="saves"><i style="background-image:var(--px-save)"></i><span data-t="tab-saves">Saves</span></button>
+    <button type="button" data-go="online"><i style="background-image:var(--px-net)"></i><span data-t="tab-online">Online</span></button>
+    <button type="button" data-go="menu"><i style="background-image:var(--px-screen)"></i><span data-t="tab-menu">Menu</span></button>
+    <button type="button" data-go="card"><i style="background-image:var(--px-cart)"></i><span data-t="tab-card">Card</span></button>
+    <button type="button" data-go="system"><i style="background-image:var(--px-system)"></i><span data-t="tab-system">System</span></button>
+  </nav>
   <main>
-    <section class="panel wide">
+    <section class="panel" data-tab="home">
       <h2><i style="background-image:var(--px-system)"></i><span data-t="now">Now</span></h2>
       <div class="tv">
         <div class="big" id="game">…</div>
@@ -134,7 +169,7 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
       <p class="note"><span class="lamp" id="cart-lamp"></span><span id="cart-text"></span></p>
     </section>
 
-    <section class="panel">
+    <section class="panel" data-tab="games">
       <h2><i style="background-image:var(--px-disc)"></i><span data-t="games">Games on the card</span></h2>
       <p class="note" id="recent" hidden></p>
       <ul class="list" id="games"></ul>
@@ -143,7 +178,7 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
       <p class="note" data-t="game-how"></p>
     </section>
 
-    <section class="panel">
+    <section class="panel" data-tab="ra">
       <h2><i style="background-image:var(--px-trophy)"></i>RetroAchievements</h2>
       <p id="ra-user"></p>
       <form data-post="/ra" id="ra-in">
@@ -158,7 +193,7 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
       <p class="note" data-t="ra-note">Softcore: the Link sees most frames of the game, not all of them. The password is exchanged for a token; only the token is kept.</p>
     </section>
 
-    <section class="panel">
+    <section class="panel" data-tab="saves">
       <h2><i style="background-image:var(--px-save)"></i><span data-t="saves">Saves</span></h2>
       <p id="saves-note"></p>
       <div class="acts">
@@ -179,7 +214,7 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
     #dr-digits{font-size:44px;letter-spacing:.08em;color:var(--gold);margin:4px 0}
     @media(max-width:640px){#sv-list li,#dr-list li{flex-wrap:wrap}#sv-list .n,#dr-list .n{flex-basis:calc(100% - 40px)}#sv-list .v,#dr-list .v{flex:1}}  /* a phone: the name on a line of its own */
     </style>
-    <section class="panel wide" id="sv">
+    <section class="panel" data-tab="saves" id="sv">
       <h2><i style="background-image:var(--px-save)"></i><span data-t="sv-title">Saves by game</span></h2>
       <div class="tv" id="sv-tv" hidden><div class="sub" id="sv-say"></div></div>
       <ul class="list" id="sv-list"></ul>
@@ -193,7 +228,7 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
       <p class="note" data-t="sv-note">Each game on the card has its own save area. A .BUP is one save, the file that save sites and tools such as Pseudo Saturn Kai use: take one of yours out, or put somebody else's into a game with "+ .BUP". The card is only changed with the SAROO's menu on the screen: a game that is running would write its own saves back over the change. A game that is not in this list yet has no area: start it once through the SAROO and come back to the menu. What the card had before each change stays on the Link as the previous copy.</p>
     </section>
 
-    <section class="panel wide" id="dr">
+    <section class="panel" data-tab="saves" id="dr">
       <h2><i style="background-image:var(--px-net)"></i>Google Drive</h2>
       <p id="dr-now"></p>
       <div class="tv" id="dr-code" hidden style="margin-top:10px">
@@ -290,7 +325,7 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
         dr = d;
         const on = d.state == "on", code = d.state == "code";
         $("dr-now").textContent = on ? t("dr-on").replace("%s", d.account || "Google") + "  ·  " + (d.busy ? t("dr-" + d.busy) : d.last ? t("dr-last") + " " + when(d.last) : t("dr-none"))
-                                     : t("dr-" + d.state) + (d.error ? "  ·  " + d.error : "");
+                                     : t("dr-" + d.state) + (d.error ? "  ·  " + say(d.error) : "");
         $("dr-code").hidden = !code;
         $("dr-url").textContent = d.url.replace("https://", "");
         $("dr-url").href = d.url;
@@ -318,7 +353,7 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
       $("dr-sync").onclick = () => ask("sync");
       $("dr-off").onclick = () => ask("disconnect");
 
-      $("lang").addEventListener("click", () => { draw(); if (dr) drive(dr); });
+      addEventListener("lang", () => { draw(); if (dr) drive(dr); });
       setInterval(() => {
         ask();
         const now = last ? last.saves + last.files + (games ? games.games.length : 0) : "";  // a new copy, a game started or ended, the names arrived
@@ -331,7 +366,7 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
     <!-- ======== end of saves by game and Google Drive ======== -->
 
     <!-- ======== Discord (src/discord.cpp): markup and script, all of it here ======== -->
-    <section class="panel wide" id="dc">
+    <section class="panel" data-tab="online" id="dc">
       <h2><i style="background-image:var(--px-net)"></i>Discord</h2>
       <p id="dc-now"></p>
       <p class="sub" id="dc-shown"></p>
@@ -356,7 +391,7 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
       function discord(d) {
         dc = d;
         const on = d.state == "on", code = d.state == "code", a = d.shown;
-        $("dc-now").textContent = on ? t("dr-on").replace("%s", d.account || "Discord") : t("dc-" + d.state) + (d.error ? "  ·  " + d.error : "");
+        $("dc-now").textContent = on ? t("dr-on").replace("%s", d.account || "Discord") : t("dc-" + d.state) + (d.error ? "  ·  " + say(d.error) : "");
         $("dc-shown").textContent = on ? (a ? t("dc-showing") + " " + [a.name, a.details, a.state].filter(Boolean).join(" · ") : t("dc-nothing")) : "";
         $("dc-code").hidden = !code;
         $("dc-url").textContent = d.url.replace("https://", "").replace(/\?.*/, "");
@@ -371,14 +406,14 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
       }
       $("dc-connect").onclick = () => ask("connect");
       $("dc-off").onclick = () => ask("disconnect");
-      $("lang").addEventListener("click", () => { if (dc) discord(dc); });
+      addEventListener("lang", () => { if (dc) discord(dc); });
       setInterval(ask, 3000);
       ask();
     });
     </script>
     <!-- ======== end of Discord ======== -->
 
-    <section class="panel">
+    <section class="panel" data-tab="online">
       <h2><i style="background-image:var(--px-net)"></i>NetLink</h2>
       <p id="netlink-now"></p>
       <form data-post="/netlink">
@@ -390,7 +425,7 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
     </section>
 
     <!-- files: the card, the SAROO's setup, the look of its menu -->
-    <section class="panel wide" id="card">
+    <section class="panel" data-tab="card" id="card">
       <h2><i style="background-image:var(--px-cart)"></i><span data-t="card">Card</span></h2>
       <div class="tv"><div class="sub" id="card-dir">/SAROO</div></div>
       <ul class="list" id="card-list"></ul>
@@ -403,7 +438,7 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
       <p class="note" data-t="card-about"></p>
     </section>
 
-    <section class="panel wide" id="cfg">
+    <section class="panel" data-tab="menu" id="cfg">
       <h2><i style="background-image:var(--px-system)"></i><span data-t="cfg">SAROO setup</span></h2>
       <p id="cfg-from"></p>
       <div id="cfg-form">
@@ -440,7 +475,7 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
       <p class="note" data-t="cfg-about"></p>
     </section>
 
-    <section class="panel" id="bg">
+    <section class="panel" data-tab="menu" id="bg">
       <h2><i style="background-image:var(--px-system)"></i><span data-t="bg">Menu background</span></h2>
       <div class="tv"><canvas id="bg-view" width="320" height="240"></canvas></div>
       <label data-t="bg-dim" for="bg-dim"></label><input type="range" id="bg-dim" min="0" max="80" value="0">
@@ -454,7 +489,7 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
       <p class="note" data-t="bg-about"></p>
     </section>
 
-    <section class="panel" id="bgm">
+    <section class="panel" data-tab="menu" id="bgm">
       <h2><i style="background-image:var(--px-disc)"></i><span data-t="bgm">Menu music</span></h2>
       <p id="bgm-note"></p>
       <div class="two">
@@ -514,29 +549,38 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
     </dialog>
     <!-- files: end -->
 
-    <section class="panel wide">
-      <h2><i style="background-image:var(--px-net)"></i><span data-t="network">Network</span></h2>
+    <section class="panel" data-tab="system">
+      <h2><i style="background-image:var(--px-net)"></i>Wi-Fi</h2>
       <p id="wifi-now"></p>
       <form data-post="/wifi">
         <div class="two"><div><label>Wi-Fi</label><input name="ssid" autocapitalize="off"></div>
         <div><label data-t="password">Password</label><input name="password" type="password"></div></div>
         <div class="acts"><button class="btn"><i></i><span data-t="save-restart">Save and restart</span></button></div>
       </form>
+    </section>
+
+    <section class="panel" data-tab="system">
+      <h2><i style="background-image:var(--px-system)"></i><span data-t="clock-title">Clock</span></h2>
+      <form data-post="/clock" id="clock"><input type="hidden" name="offset" id="clock-offset">
+        <p id="clock-now"></p>
+        <p class="note" data-t="clock">The Saturn's clock, set by the Link at power on</p>
+        <div class="acts"><button class="btn"><i></i><span data-t="clock-here">Use this device's time zone</span></button></div>
+      </form>
+    </section>
+
+    <section class="panel" data-tab="online">
+      <h2><i style="background-image:var(--px-net)"></i>MQTT · Home Assistant</h2>
       <form data-post="/mqtt">
-        <div class="two"><div><label>MQTT <span data-t="broker">broker (empty: off)</span></label><input name="host" id="mqtt-host" autocapitalize="off"></div>
+        <div class="two"><div><label data-t="broker-label">Server (empty: off)</label><input name="host" id="mqtt-host" autocapitalize="off"></div>
         <div><label data-t="port">Port</label><input name="port" inputmode="numeric" placeholder="1883"></div>
         <div><label data-t="user">User</label><input name="user" autocapitalize="off"></div>
         <div><label data-t="password">Password</label><input name="password" type="password"></div></div>
         <div class="acts"><button class="btn"><i></i><span data-t="save">Save</span></button></div>
       </form>
-      <p class="note">MQTT: <span id="mqtt-now"></span></p>
-      <form data-post="/clock" id="clock"><input type="hidden" name="offset" id="clock-offset">
-        <p class="note"><span data-t="clock">The Saturn's clock, set by the Link at power on</span>: <span id="clock-now"></span></p>
-        <div class="acts"><button class="btn"><i></i><span data-t="clock-here">Use this device's time zone</span></button></div>
-      </form>
+      <p class="note"><span id="mqtt-now"></span></p>
     </section>
 
-    <section class="panel wide" id="fw">
+    <section class="panel" data-tab="system" id="fw">
       <h2><i style="background-image:var(--px-system)"></i><span data-t="fw">Link firmware</span></h2>
       <p id="fw-now"></p>
       <div class="acts">
@@ -547,12 +591,13 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
       <p class="note" data-t="fw-note"></p>
     </section>
 
-    <section class="panel wide">
+    <section class="panel" data-tab="system">
       <h2><i style="background-image:var(--px-cart)"></i>SAROO</h2>
       <div class="tv"><pre id="cart-info"></pre></div>
       <div class="tv" style="margin-top:12px"><pre id="log"></pre></div>
     </section>
   </main>
+  </div>
 </div>
 <div id="toast" hidden></div>
 <script>
@@ -564,12 +609,31 @@ let last = null, games = null;
 
 function words() {
   document.documentElement.lang = lang;
-  $("lang").textContent = lang == "pt" ? "EN" : "PT";
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang == lang));
   document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
   if (last) status(last);
   if (games) list(games);
 }
-$("lang").onclick = () => { localStorage.lang = lang = lang == "pt" ? "en" : "pt"; words(); };
+document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
+  localStorage.lang = lang = b.dataset.lang;
+  words();
+  dispatchEvent(new Event("lang"));
+});
+
+// What the Link itself says (RetroAchievements' state, the saves, MQTT, an update, an error) comes in English: in
+// another language it goes through that language's "server" list, [pattern, replacement] in order, each applied.
+const say = text => ((LANGS[lang] || {}).server || []).reduce((out, [from, to]) => out.replace(new RegExp(from), to), String(text || ""));
+
+// The menu: one part of the page at a time, its name in the address (#saves) so a reload stays there.
+function go(tab) {
+  if (!document.querySelector('[data-tab="' + tab + '"]')) tab = "home";
+  document.querySelectorAll("main>section").forEach(e => e.classList.toggle("on", e.dataset.tab == tab));
+  document.querySelectorAll("[data-go]").forEach(b => b.toggleAttribute("aria-current", b.dataset.go == tab));
+  if (location.hash.slice(1) != tab) history.replaceState(null, "", "#" + tab);
+}
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { go(b.dataset.go); scrollTo(0, 0); });
+addEventListener("hashchange", () => go(location.hash.slice(1)));
+go(location.hash.slice(1));
 
 function toast(text) {
   $("toast").textContent = text;
@@ -591,12 +655,12 @@ function status(s) {
   const up = s.update;
   $("fw").hidden = !up;
   if (up) {
-    $("fw-now").textContent = "v" + up.version + (up.latest ? "  ·  " + t(up.newer ? "fw-newer" : "fw-same").replace("%s", up.latest) : "") + (up.state ? "  ·  " + up.state : "");
+    $("fw-now").textContent = "v" + up.version + (up.latest ? "  ·  " + t(up.newer ? "fw-newer" : "fw-same").replace("%s", up.latest) : "") + (up.state ? "  ·  " + say(up.state) : "");
     $("fw-install").hidden = !up.newer;
     $("fw-auto").checked = up.auto;
   }
   $("game").textContent = ra.tracking ? ra.game : t(link.cart ? "no-game" : "no-cart");
-  $("ra-status").textContent = ra.status;
+  $("ra-status").textContent = say(ra.status);
   $("meter").hidden = !ra.tracking || !ra.total;
   $("meter").firstChild.style.width = (ra.total ? 100 * ra.unlocked / ra.total : 0) + "%";
   $("presence").hidden = !ra.presence;
@@ -627,9 +691,9 @@ function status(s) {
   $("ra-user").textContent = ra.user ? t("as") + " " + ra.user : t("nobody");
   $("ra-in").hidden = !!ra.user;
   $("ra-out").hidden = !ra.user;
-  $("saves-note").textContent = s.saves;
+  $("saves-note").textContent = say(s.saves);
   $("wifi-now").textContent = s.ap ? t("ap") : s.ssid + "  " + link.ip + "  " + link.rssi + " dBm";
-  $("mqtt-now").textContent = s.mqtt;
+  $("mqtt-now").textContent = say(s.mqtt);
   if (document.activeElement != $("mqtt-host") && !$("mqtt-host").value) $("mqtt-host").value = s.mqtt_host;
   const phone = s.netlink;
   $("netlink-now").textContent = phone.fpga == null ? t("nl-wait") : t("nl-" + phone.state.replace(/ /g, "-")) + "  ·  " + link.ip + ":" + phone.port + (phone.fpga ? "" : "  ·  " + t("nl-none"));
@@ -966,7 +1030,7 @@ async function ask(url, options) {
   if (!answer.ok) throw Object.assign(new Error(await answer.text()), {status: answer.status});
   return answer;
 }
-const why = error => error.status == 409 ? t("card-wait") : error.status ? error.message : t("lost");
+const why = error => error.status == 409 ? t("card-wait") : error.status ? say(error.message) : t("lost");
 const on_card = path => "/card" + path.split("/").map(encodeURIComponent).join("/");
 const listing = async dir => (await ask("/api/ls?dir=" + encodeURIComponent(dir))).json();
 
@@ -1235,7 +1299,7 @@ async function cheats_show(game) {
 $("g-codes").oninput = cheat_list;
 $("g-cheats-save").onclick = async () => {
   try {
-    $("g-cheats-note").textContent = await (await ask("/cheats", {method: "POST", body: new URLSearchParams({md5: sheet_game.md5, codes: $("g-codes").value})})).text();
+    $("g-cheats-note").textContent = say(await (await ask("/cheats", {method: "POST", body: new URLSearchParams({md5: sheet_game.md5, codes: $("g-codes").value})})).text());
   } catch (e) { $("g-cheats-note").textContent = why(e); }
 };
 
@@ -1349,6 +1413,7 @@ $("g-close").onclick = () => $("sheet").close();
 $("g-files").onclick = () => {
   $("sheet").close();
   card_open("/SAROO/ISO/" + sheet_game.name);
+  go("card");
   $("card").scrollIntoView();
 };
 $("g-remove").onclick = async () => {
@@ -1494,7 +1559,7 @@ async function switches() {
 for (const [id, key] of [["bg-switch", "background"], ["bgm-switch", "music"]])
   $(id).onclick = async () => {
     try {
-      toast((await (await ask("/api/settings?key=" + key + "&value=" + $(id).dataset.value, {method: "POST"})).text()));
+      toast(say(await (await ask("/api/settings?key=" + key + "&value=" + $(id).dataset.value, {method: "POST"})).text()));
     } catch (e) { toast(why(e)); }
     switches();
   };
