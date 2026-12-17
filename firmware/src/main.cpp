@@ -451,10 +451,18 @@ static String netlink_json() {
 }
 
 // The page (web/index.html, packed by scripts/embed_ui.py) and what it asks for.
-static void page_home() {
+// The browser keeps it and asks again with its ETag; the same firmware answers 304, a few bytes instead of 130 KB.
+static void send_kept(const char *type, const uint8_t *data, uint32_t size, const char *etag) {
+    web.sendHeader("ETag", etag);
+    web.sendHeader("Cache-Control", "no-cache");
+    if (web.header("If-None-Match") == etag) {
+        web.send(304);
+        return;
+    }
     web.sendHeader("Content-Encoding", "gzip");
-    web.send_P(200, "text/html; charset=utf-8", (const char *)UI, UI_SIZE);
+    web.send_P(200, type, (const char *)data, size);
 }
+static void page_home() { send_kept("text/html; charset=utf-8", UI, UI_SIZE, UI_ETAG); }
 
 static String link_state() {
     return link_state_json(LINK_VERSION, cart_ready, WiFi.localIP().toString(), setup_ap ? String("null") : String(WiFi.RSSI()), ESP.getFreeHeap() / 1024, tv_told,
@@ -736,6 +744,10 @@ void setup() {
     covers_begin(web);
     menu_link_web(web);
     update_web(web);
+    for (const UiLang &l : UI_LANGS)  // the page's other languages, one file each (scripts/embed_ui.py)
+        web.on(l.path, HTTP_GET, [&l] { send_kept("application/json", l.data, l.size, l.etag); });
+    const char *keep[] = {"If-None-Match"};
+    web.collectHeaders(keep, 1);
     web.begin();
     bridge.begin();
     xTaskCreate(bridge_task, "bridge", 8192, nullptr, 3, nullptr);

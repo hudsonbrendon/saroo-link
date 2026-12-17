@@ -184,8 +184,114 @@ def icon_net():
     return a
 
 
+def icon_tv():
+    """The TV the SAROO's menu is on: a set with the ringed planet's blue on its screen."""
+    a = Art(16, 16)
+    a.box(0, 2, 16, 12, K2); a.rect(1, 3, 14, 1, K0)
+    a.box(2, 4, 10, 8, BLUE, INK); a.rect(3, 5, 3, 1, PALE); a.rect(3, 6, 1, 2, VIOLET)
+    a.dot(13, 6, A_); a.dot(13, 8, B_); a.dot(13, 10, C_)
+    a.rect(3, 14, 3, 2, INK); a.rect(10, 14, 3, 2, INK)
+    return a
+
+
+def caret():
+    a = Art(5, 3)
+    a.rows(0, 0, ["#####", ".###.", "..#.."], {"#": PALE})
+    return a
+
+
+# The flags of the page's languages, 16 by 11 inside an outline, drawn at their own scale: every pixel decided.
+RED, WHITE, YELLOW, GREEN, NAVY, SKY = "#d52b1e", "#f4f4f8", "#ffcc00", "#009b3a", "#012169", "#0d5eaf"
+
+
+def flag(draw):
+    a = Art(18, 13)
+    a.rect(0, 0, 18, 13, INK)
+    f = Art(16, 11)
+    draw(f)
+    for j in range(11):
+        for i in range(16):
+            a.dot(i + 1, j + 1, f.px[j][i])
+    return a
+
+
+def stripes(colours, across=False):
+    """Even bands: across=True is vertical ones (left to right), else top to bottom."""
+    def draw(f):
+        n = len(colours)
+        for k, c in enumerate(colours):
+            if across:
+                x0, x1 = round(16 * k / n), round(16 * (k + 1) / n)
+                f.rect(x0, 0, x1 - x0, 11, c)
+            else:
+                y0, y1 = round(11 * k / n), round(11 * (k + 1) / n)
+                f.rect(0, y0, 16, y1 - y0, c)
+    return draw
+
+
+def fill_where(f, test, c):
+    for j in range(f.h):
+        for i in range(f.w):
+            if test(i, j):
+                f.dot(i, j, c)
+
+
+def brazil(f):
+    f.rect(0, 0, 16, 11, GREEN)
+    fill_where(f, lambda i, j: abs(i - 7.5) / 7 + abs(j - 5) / 4.6 <= 1, YELLOW)
+    f.oval(7.5, 5, 2.6, 2.6, NAVY)
+    f.rect(6, 5, 4, 1, WHITE)
+
+
+def britain(f):
+    f.rect(0, 0, 16, 11, NAVY)
+    on = lambda i, j, w: abs(j - i * 10 / 15) < w or abs(j - (10 - i * 10 / 15)) < w
+    fill_where(f, lambda i, j: on(i, j, 1.4), WHITE)
+    fill_where(f, lambda i, j: on(i, j, .5), RED)
+    f.rect(0, 4, 16, 3, WHITE); f.rect(6, 0, 4, 11, WHITE)
+    f.rect(0, 5, 16, 1, RED); f.rect(7, 0, 2, 11, RED)
+
+
+def spain(f):
+    f.rect(0, 0, 16, 11, RED); f.rect(0, 3, 16, 5, YELLOW)
+
+
+def sweden(f):
+    f.rect(0, 0, 16, 11, SKY); f.rect(0, 4, 16, 3, YELLOW); f.rect(4, 0, 3, 11, YELLOW)
+
+
+def greece(f):
+    for j in range(11):
+        f.rect(0, j, 16, 1, SKY if j % 2 == 0 else WHITE)
+    f.rect(0, 0, 6, 5, SKY); f.rect(0, 2, 6, 1, WHITE); f.rect(2, 0, 1, 5, WHITE)
+
+
+def japan(f):
+    f.rect(0, 0, 16, 11, WHITE); f.oval(7.5, 5, 3.2, 3.2, "#bc002d")
+
+
+def china(f):
+    f.rect(0, 0, 16, 11, "#de2910")
+    f.rows(1, 1, ["..#..", "#####", ".###.", "#...#"], {"#": YELLOW})
+    for x, y in ((7, 1), (8, 3), (8, 5), (7, 7)):
+        f.dot(x, y, YELLOW)
+
+
+def taiwan(f):
+    f.rect(0, 0, 16, 11, "#fe0000"); f.rect(0, 0, 8, 6, "#000095")
+    f.rows(1, 0, ["..#..", "#####", ".###.", "#####", "..#.."], {"#": WHITE})
+    f.dot(3, 2, "#000095")
+
+
+FLAGS = {"pt": brazil, "en": britain, "es": spain, "fr": stripes(["#0055a4", WHITE, "#ef4135"], True),
+         "de": stripes(["#000000", "#dd0000", YELLOW]), "it": stripes(["#009246", WHITE, "#ce2b37"], True),
+         "pl": stripes([WHITE, "#dc143c"]), "ro": stripes(["#002b7f", "#fcd116", "#ce1126"], True), "sv": sweden,
+         "el": greece, "ru": stripes([WHITE, "#0039a6", "#d52b1e"]), "ja": japan, "zh": china, "zh-Hant": taiwan}
+
+
 SPRITES = {"sky": sky, "logo": logo, "a": lambda: button("a"), "b": lambda: button("b"), "c": lambda: button("c"),
            "trophy": icon_trophy, "disc": icon_disc, "cart": icon_cart, "system": icon_console, "save": icon_save, "net": icon_net,
+           "tv": icon_tv, "caret": caret, **{"flag-" + code: (lambda d=d: flag(d)) for code, d in FLAGS.items()},
            # frames, for border-image: the console's plastic, a key and the same pressed, a screen, a field
            "plastic": lambda: frame(K3, K1, K5), "key": lambda: frame(K1, K0, K4, deep=2), "key-down": lambda: frame(K3, K5, K1),
            "screen": lambda: frame("#07070c", "#000000", "#2a2a3a"), "field": lambda: frame("#101016", "#000000", K1)}

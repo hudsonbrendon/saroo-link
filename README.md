@@ -109,8 +109,10 @@ Each line says how far it was checked.
 
 ## Web interface
 
-`http://saroolink.local/`, in the same pixel art as the project page, in English and Portuguese: what is running
-with its achievements and the last unlock, the games on the card, the account, saves, files, NetLink, network.
+`http://saroolink.local/`, in the same pixel art as the project page, in the SAROO's fourteen languages (picked
+by the flag under the mark; the browser's own language first): a menu of eight parts, Home (what is running with
+its achievements and the last unlock), Games, Trophies, Saves, Online (Discord, NetLink, MQTT), Menu, Card, System.
+New texts go in `firmware/web/lang/en.json` and every other file there; `tools/ui_test.py` says what is missing.
 `python3 firmware/tools/dev_server.py` serves it with sample data at http://localhost:8766.
 
 | Route | What |

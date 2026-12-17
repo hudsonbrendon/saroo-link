@@ -214,3 +214,20 @@ with tempfile.TemporaryDirectory() as out:
         assert (wav.getnchannels(), wav.getsampwidth(), wav.getframerate(), wav.getnframes()) == (2, 2, 44100, len(pcm) // 4)
     print("ok   music: CD audio, whole sectors")
 print("ok   saroocfg.txt: byte for byte when nothing changes, one line per change")
+
+# The languages: each file has English's texts with the same placeholders, the "server" list compiles, and the
+# page has a name and a flag for it.
+langs = pathlib.Path(here, "..", "firmware", "web", "lang")
+page = pathlib.Path(here, "..", "firmware", "web", "index.html").read_text(encoding="utf-8")
+en = json.loads((langs / "en.json").read_text(encoding="utf-8"))
+holes = lambda s: sorted(re.findall(r"%[sd]|\{\w*\}", s))
+for path in sorted(langs.glob("*.json")):
+    code, texts = path.stem, json.loads(path.read_text(encoding="utf-8"))
+    assert set(texts) - {"server"} == set(en), code + ": not English's keys: %s" % (set(texts) ^ set(en))
+    bad = [k for k in en if holes(en[k]) != holes(texts[k])]
+    assert not bad, code + ": placeholders differ in " + ", ".join(bad)
+    for pattern, _ in texts.get("server", []):
+        re.compile(pattern)
+    assert re.search(r'\b%s: "' % re.escape(code) if "-" not in code else r'"%s": "' % code, page), code + ": no name in NAMES"
+    assert "--px-flag-%s:" % code in page, code + ": no flag (tools/pixel_art.py FLAGS)"
+print("ok   languages: %d, English's texts and placeholders in each, a name and a flag" % len(list(langs.glob("*.json"))))

@@ -48,6 +48,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                   {"title": "Ideya Collector", "description": "Collect 100 blue chips", "points": 10, "unlocked": False, "progress": "62/100", "percent": 62, "bucket": "Almost There", "badge": "/api/cover"}]), "application/json")
         elif self.path.startswith("/api/cheats"):
             self.send("Infinite Night Time\n1602A2B4 0E10\nMax Score\n# 1602A2C0 FFFF\n", "text/plain; charset=utf-8")
+        elif self.path.startswith("/lang/"):
+            self.send(ui_page.langs(ROOT)[self.path[6:-5]], "application/json; charset=utf-8")
         elif self.path == "/api/played":
             self.send(json.dumps(PLAYED), "application/json")
         elif self.path == "/api/games":

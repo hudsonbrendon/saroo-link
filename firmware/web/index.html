@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#1c2f8a">
 <title>SAROO Link</title>
 <style>
-/*<sprites>*/:root{--px-sky:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAADwCAYAAAAn8sVxAAAA8UlEQVR42sWPMQoCMRREt9xqC7ES0cJuG2/hQTyFZ9hLKwl8GAgzSb6fpJhmePNgluvz+GIWR/G4fxonRnIHJyIcTgIPakcqtWMwYak7ciEdnIhwdBJ4TDuKyexiv7wbJ0ZyByciHE4CD2pHKrVjMGGpO3IhHZyIcHQSeEw7isns4nZ+NU6M5A5ORDicBB7UjlRqx2DCUnfkQjo4EeHoJPCYdhST2cVp2xsnRnIHJyIcTgIPakcqtWMwYak7ciEdnIhwdBJ4TDuKyexiXbfGiZHcwYkIh5PAg9qRSu0YTFjqjlxIByciHJ0EHtOOYvJH8QPQjbKaA9GKDQAAAABJRU5ErkJggg==);--px-logo:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA/ElEQVR42mNggAJWVo7/9MQMyAAmaGvrTheM4ggYR0fH5H9oaCJdMMguuCNgPodJ0AsLC0uMOmDUAUPYAbgKF7o4AKS+yv8BGJtGoGKYI3x7/+PEFDkAZOnLl5/AGOYIdIeAzKOJA5B9jg1jCwl0TLYDCFmOLzqQLR8wB6BbTpYDQIaS6gBc8U+0A+zO54ExzAG4HIFuOQjjspgoB8AsxuYAQvjLEQOClhPtAPQoIGQxDIMsJlQw4XQAuuX4HIFsKTImplTE6wB8iRHmQHRLCZUBJIcAIYxuMSmWU+SAAa+MRtsDow4Yng4gNQtRA2PtH4JcRQ+Mt4dM7+45AMpBohw2VczuAAAAAElFTkSuQmCC);--px-a:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAPCAYAAAA71pVKAAAAW0lEQVR42mNgwAJYWTn+o2MGQgCm0O58HgbGawhM08uXn7BiZEOwaiQWoxiATTOyf3FqxiWJjw83gBiFuAykvmZcmLo2owcaMZoJRhXR8UyKAXiTKFlpm5xcBQBIcGmE0NFJyQAAAABJRU5ErkJggg==);--px-b:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAPCAYAAAA71pVKAAAAV0lEQVR42mNgwAJYWTn+o2MGQgCm8MsRAwyM1xCYppcvP2HFyIZg1UgsRjEAWTM2/6IbDteMTQKXbRgGUF0zIWfTzmaiNVMU2hTHMykG4E2iZKVtcnIVAItvjcPWe+mbAAAAAElFTkSuQmCC);--px-c:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAPCAYAAAA71pVKAAAAVUlEQVR42mNgwAJYWTn+o2MGQgCm0Lf3PwbGawhM08uXn7BiZEOwaiQWoxiArhmbn7FqxiaByzYMA4jVjNXpg18zSYFGVGhTHM+kGIA3iZKVtsnJVQD3W5ebhzVPdQAAAABJRU5ErkJggg==);--px-trophy:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAYUlEQVR42mNgQAKsrBz/icEM6AAm8f+SHVEYxSCYRrgBXw7g1PhhgcJ/ZPWDxACMMCDCAKwBiewafJoZCAFshhCtGZshJGtGN4QszRQbQLYXyMoH6AaAbMSFiTKAIheQAwD8KDB/O8M/1QAAAABJRU5ErkJggg==);--px-disc:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAe0lEQVR42mNgwANYWTn+gzADKQCmCYRPnrwGxshiBDXDNOHCOA1B1rxy2wusGKchyJpfvPmPgokyBGYAumZ8hmA1ACQJ04QccCCM0wBcfgeJy8mpgjE2A+CGUGwAuheQDSDKC7gMwIdxGkCMIUSlBZI1UyUpUyUzkZOdAZ8R4DAf4l3FAAAAAElFTkSuQmCC);--px-cart:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAaklEQVR42mNgoBVgZeX4j45JNmDHjiNwjNcAbLZhMwCni0Ac254DKBibBnR5FAPks2aRhGlnADanw+T+X7IDY4IGhIYm/peTUwVjsgyAaUY3gGIvUByIdufzaBgL5GCU5AwKXVJoDECuAQBm90JBFqscQwAAAABJRU5ErkJggg==);--px-system:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWElEQVR42mNgGAUMrKwc/ynBYAPy8mrIwnADbG3dsWKYLfjkMQxAdp6OjgkYI4sRZQBMIzqmrQG+vf/BGDlQcXnB7nwebheQFYgUpQMQkJNT/U8OHhxZAQAwAeyLhsvHaQAAAABJRU5ErkJggg==);--px-save:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAATklEQVR42mNgoBZgZeX4TwrGakBoaOL/ly8/4cUgNSQboKNjAsYDZwBJXiAG09YAOTlVvJgoA3x7/2PFRBuAKwDp5wKKDSA7ECnKTOQCAKr9XxKngo1+AAAAAElFTkSuQmCC);--px-net:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAARUlEQVR42mNgGF7A7nzef2IwTs2kWIRX4MsRg//YMFEWoiskVg6rAt/e//9BmCRDYBqJESMIXr789B+EyY5Wig0YBcQBAEGRWh9+PHjWAAAAAElFTkSuQmCC);--px-plastic:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAYAAADgkQYQAAAAMElEQVR42mNgAAJWVo7/uDADTEFoaCJODFYIU6SjY4KBhYUlBr8ikAA2jBIM+MIJAIsabJH+IbOKAAAAAElFTkSuQmCC);--px-key:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAYAAADgkQYQAAAAMElEQVR42mNgAAJWVo7/uDADTEFeXg1ODFYIUxQamoiB5eRUB1QRSAAbJl4RMeEEAG7lexD4pTjEAAAAAElFTkSuQmCC);--px-key-down:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAYAAADgkQYQAAAAMElEQVR42mNgAAJWVo7/uDADTIGwsARODFYIU6SjY4KBQ0MTB78ikAA2jBIM+MIJAOFkavdQpYTBAAAAAElFTkSuQmCC);--px-screen:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAYAAADgkQYQAAAALklEQVR42mNgAAJWVo7/uDADTAGQwonB8jBF7Ow8GFhLy2rwKwIJYMMowYAvnADEvVdQhTLhSQAAAABJRU5ErkJggg==);--px-field:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAYAAADgkQYQAAAALklEQVR42mNgAAJWVo7/uDADTAGQwonB8jBFAgJiGDg0NHHwKwIJYMMowYAvnACmT19rQj0aqQAAAABJRU5ErkJggg==);}/*</sprites>*/
+/*<sprites>*/:root{--px-sky:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAADwCAYAAAAn8sVxAAAA8UlEQVR42sWPMQoCMRREt9xqC7ES0cJuG2/hQTyFZ9hLKwl8GAgzSb6fpJhmePNgluvz+GIWR/G4fxonRnIHJyIcTgIPakcqtWMwYak7ciEdnIhwdBJ4TDuKyexiv7wbJ0ZyByciHE4CD2pHKrVjMGGpO3IhHZyIcHQSeEw7isns4nZ+NU6M5A5ORDicBB7UjlRqx2DCUnfkQjo4EeHoJPCYdhST2cVp2xsnRnIHJyIcTgIPakcqtWMwYak7ciEdnIhwdBJ4TDuKyexiXbfGiZHcwYkIh5PAg9qRSu0YTFjqjlxIByciHJ0EHtOOYvJH8QPQjbKaA9GKDQAAAABJRU5ErkJggg==);--px-logo:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA/ElEQVR42mNggAJWVo7/9MQMyAAmaGvrTheM4ggYR0fH5H9oaCJdMMguuCNgPodJ0AsLC0uMOmDUAUPYAbgKF7o4AKS+yv8BGJtGoGKYI3x7/+PEFDkAZOnLl5/AGOYIdIeAzKOJA5B9jg1jCwl0TLYDCFmOLzqQLR8wB6BbTpYDQIaS6gBc8U+0A+zO54ExzAG4HIFuOQjjspgoB8AsxuYAQvjLEQOClhPtAPQoIGQxDIMsJlQw4XQAuuX4HIFsKTImplTE6wB8iRHmQHRLCZUBJIcAIYxuMSmWU+SAAa+MRtsDow4Yng4gNQtRA2PtH4JcRQ+Mt4dM7+45AMpBohw2VczuAAAAAElFTkSuQmCC);--px-a:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAPCAYAAAA71pVKAAAAW0lEQVR42mNgwAJYWTn+o2MGQgCm0O58HgbGawhM08uXn7BiZEOwaiQWoxiATTOyf3FqxiWJjw83gBiFuAykvmZcmLo2owcaMZoJRhXR8UyKAXiTKFlpm5xcBQBIcGmE0NFJyQAAAABJRU5ErkJggg==);--px-b:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAPCAYAAAA71pVKAAAAV0lEQVR42mNgwAJYWTn+o2MGQgCm8MsRAwyM1xCYppcvP2HFyIZg1UgsRjEAWTM2/6IbDteMTQKXbRgGUF0zIWfTzmaiNVMU2hTHMykG4E2iZKVtcnIVAItvjcPWe+mbAAAAAElFTkSuQmCC);--px-c:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAPCAYAAAA71pVKAAAAVUlEQVR42mNgwAJYWTn+o2MGQgCm0Lf3PwbGawhM08uXn7BiZEOwaiQWoxiArhmbn7FqxiaByzYMA4jVjNXpg18zSYFGVGhTHM+kGIA3iZKVtsnJVQD3W5ebhzVPdQAAAABJRU5ErkJggg==);--px-trophy:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAYUlEQVR42mNgQAKsrBz/icEM6AAm8f+SHVEYxSCYRrgBXw7g1PhhgcJ/ZPWDxACMMCDCAKwBiewafJoZCAFshhCtGZshJGtGN4QszRQbQLYXyMoH6AaAbMSFiTKAIheQAwD8KDB/O8M/1QAAAABJRU5ErkJggg==);--px-disc:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAe0lEQVR42mNgwANYWTn+gzADKQCmCYRPnrwGxshiBDXDNOHCOA1B1rxy2wusGKchyJpfvPmPgokyBGYAumZ8hmA1ACQJ04QccCCM0wBcfgeJy8mpgjE2A+CGUGwAuheQDSDKC7gMwIdxGkCMIUSlBZI1UyUpUyUzkZOdAZ8R4DAf4l3FAAAAAElFTkSuQmCC);--px-cart:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAaklEQVR42mNgoBVgZeX4j45JNmDHjiNwjNcAbLZhMwCni0Ac254DKBibBnR5FAPks2aRhGlnADanw+T+X7IDY4IGhIYm/peTUwVjsgyAaUY3gGIvUByIdufzaBgL5GCU5AwKXVJoDECuAQBm90JBFqscQwAAAABJRU5ErkJggg==);--px-system:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWElEQVR42mNgGAUMrKwc/ynBYAPy8mrIwnADbG3dsWKYLfjkMQxAdp6OjgkYI4sRZQBMIzqmrQG+vf/BGDlQcXnB7nwebheQFYgUpQMQkJNT/U8OHhxZAQAwAeyLhsvHaQAAAABJRU5ErkJggg==);--px-save:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAATklEQVR42mNgoBZgZeX4TwrGakBoaOL/ly8/4cUgNSQboKNjAsYDZwBJXiAG09YAOTlVvJgoA3x7/2PFRBuAKwDp5wKKDSA7ECnKTOQCAKr9XxKngo1+AAAAAElFTkSuQmCC);--px-net:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAARUlEQVR42mNgGF7A7nzef2IwTs2kWIRX4MsRg//YMFEWoiskVg6rAt/e//9BmCRDYBqJESMIXr789B+EyY5Wig0YBcQBAEGRWh9+PHjWAAAAAElFTkSuQmCC);--px-tv:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAaUlEQVR42mNgGHDAysrxnxIMNiAvr4YsDDfA1tadaBtBamEYw4CXLz/BsWnEAwxM0IAq/wdYNaIbYHc+jzIDcLoAn2ZkA74cMaDMAIpd4Nv7H7sBFEUjORhuAEVJGVe+wJdniMpYxMoBAF1gU2jtFWJBAAAAAElFTkSuQmCC);--px-caret:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAADCAYAAABbNsX4AAAAF0lEQVR42mN4+fLTf3TMAAIYAjCALAAAZach3LEDbDkAAAAASUVORK5CYII=);--px-flag-pt:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAAWUlEQVR42mNgZeX4Tw3MACZmW1GEiTLo/xkGMKbIIJghhAzDaRBMI6NiJgrGZSBWg5BdgMsgdMNQDEL3Bkjjly8/UDC6YTADaeMiqocRVWON6umI5JRNDQwA/EOpElTVxcUAAAAASUVORK5CYII=);--px-flag-en:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAAYUlEQVR42mNgZeX4Tw3MACKuasv9//LlBxgzKmbCMYgPkoPJo8vB5OEG4dJArDjcIHQbYGx0DdjUgPSiGITLNlxsZD0oXsOFsbkIHaMENiWY+i6iWhhRLdaolo6olrKpgQH7eCnd9wbCaQAAAABJRU5ErkJggg==);--px-flag-es:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAAKElEQVR42mNgZeX4Tw3MACKuastRhAexQf/PMFCERw0iwaBhnI6ogQEroefq0FC/9wAAAABJRU5ErkJggg==);--px-flag-fr:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAAKElEQVR42mNgZeX4Tw3MACZCl2DgL19+YMXvHU0x8KhBowYNc4OogQElYy07peM07gAAAABJRU5ErkJggg==);--px-flag-de:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAAKklEQVR42mNgZeX4Tw3MACYYGCjCI8Ggu0AOJXgQG/T/DANFeCQYRA0MABFjiWoVGn0JAAAAAElFTkSuQmCC);--px-flag-it:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAAKElEQVR42mNgZeX4Tw3MACYmuWHgL19+YMXntM0x8KhBowYNc4OogQFGPBrB5sRFbQAAAABJRU5ErkJggg==);--px-flag-pl:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAAJ0lEQVR42mNgZeX4Tw3MACK+fPlBER41aCAMuiNiQxEeNYgEg6iBAVUAXwn+pp/OAAAAAElFTkSuQmCC);--px-flag-ro:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAAKElEQVR42mNgZeX4Tw3MACa06zHwn4tiWPE5QTUMPGrQqEHD3CBqYADhdMZZ+Ju/MQAAAABJRU5ErkJggg==);--px-flag-sv:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAAL0lEQVR42mNgZeX4Tw3MACJ449aj4P9nGOAYXQ4bHgkGIWskBw9ig0ajn7BB1MAANo7g4rs15LUAAAAASUVORK5CYII=);--px-flag-el:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAAO0lEQVR42mNgZeX4Tw3MACJ449aD8ZcvP+BsUjBBg0B8YjDcIFwKBs5FVAsjYm0m2kXk4lEXkeAiamAAXxo5fch7anMAAAAASUVORK5CYII=);--px-flag-ru:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAAK0lEQVR42mNgZeX4Tw3MACK+fPlBER4JBjFYLqMID2KDrmrLUYRHgkHUwAB7KxaZum9ATgAAAABJRU5ErkJggg==);--px-flag-ja:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAAOklEQVR42mNgZeX4Tw3MACK+fPlBEaavQXsYdMGYIoNghhAyDK9B6IbgM2yIGUS1MKJqrA1cgqQGBgAViaxXebZajwAAAABJRU5ErkJggg==);--px-flag-zh:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAARElEQVR42mNgZeX4Tw3MACLuaQpQhLEa9P8MA14+QYNAGtAx2S7CZQghQzFcRKqX8IYRNkySi6gea6S6hv4uGhiDqIEBOXu3lnwQPRkAAAAASUVORK5CYII=);--px-flag-zh-Hant:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAANCAYAAACkTj4ZAAAAQUlEQVR42mNgZeX4Tw3MACYYpsLxly8/UPgg/I+BAS9GMQhkADomyyBk16C7auBcRJUwwoeJNoiQwlGDqGgQNTAAV0+oRBAQIWgAAAAASUVORK5CYII=);--px-plastic:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAYAAADgkQYQAAAAMElEQVR42mNgAAJWVo7/uDADTEFoaCJODFYIU6SjY4KBhYUlBr8ikAA2jBIM+MIJAIsabJH+IbOKAAAAAElFTkSuQmCC);--px-key:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAYAAADgkQYQAAAAMElEQVR42mNgAAJWVo7/uDADTEFeXg1ODFYIUxQamoiB5eRUB1QRSAAbJl4RMeEEAG7lexD4pTjEAAAAAElFTkSuQmCC);--px-key-down:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAYAAADgkQYQAAAAMElEQVR42mNgAAJWVo7/uDADTIGwsARODFYIU6SjY4KBQ0MTB78ikAA2jBIM+MIJAOFkavdQpYTBAAAAAElFTkSuQmCC);--px-screen:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAYAAADgkQYQAAAALklEQVR42mNgAAJWVo7/uDADTAGQwonB8jBF7Ow8GFhLy2rwKwIJYMMowYAvnADEvVdQhTLhSQAAAABJRU5ErkJggg==);--px-field:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAkAAAAJCAYAAADgkQYQAAAALklEQVR42mNgAAJWVo7/uDADTAGQwonB8jBFAgJiGDg0NHHwKwIJYMMowYAvnACmT19rQj0aqQAAAABJRU5ErkJggg==);}/*</sprites>*/
 @font-face{font-family:"Jersey 15";src:url(jersey15.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"VT323";src:url(vt323.woff2) format("woff2");font-display:swap}
 :root{--ink:#050508;--paper:#ececf4;--soft:#a9a9bb;--shelf:#08080e;--k0:#6e6e7c;--k1:#555561;--k3:#2c2c34;--k5:#131318;
@@ -28,26 +28,49 @@ p{margin:0;max-width:70ch}
 main{display:grid;gap:20px;min-width:0;align-content:start}
 .screen{max-width:1180px}
 
-/* the menu: one key per part of the page; only that part shows (go() in the script). A phone: a 4x2 block of keys
-   over the page; wider: a column of them beside it */
+/* the menu: one key per part of the page; only that part shows (go() in the script). A phone: the mark and the
+   language over a 4x2 block of keys, over the page. Wider: all of it in a column beside the page that stays put,
+   centred in the window, while the page scrolls */
 .body{display:grid;gap:16px}
+.side{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"top pick" "tabs tabs";align-items:center;gap:16px 12px}
+.side .top{grid-area:top}.pick{grid-area:pick}.tabs{grid-area:tabs}
 .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .tabs button{appearance:none;-webkit-appearance:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:4px 2px;
   border:calc(3*var(--u)) solid transparent;border-image:var(--px-key) 4 fill/calc(3*var(--u));background:none;color:var(--paper);
   font:400 16px/1 var(--px);text-shadow:0 2px 0 var(--ink);cursor:pointer}
 .tabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tabs i{flex:none;width:24px;height:24px;background:0 0/24px 24px}
+.tabs button:hover{color:var(--gold)}
 .tabs button[aria-current]{border-image-source:var(--px-key-down);color:var(--gold)}
 @media(min-width:900px){
-  .body{grid-template-columns:220px minmax(0,1fr);align-items:start;gap:20px}
-  .tabs{grid-template-columns:1fr;position:sticky;top:14px}
-  .tabs button{flex-direction:row;justify-content:flex-start;gap:10px;padding:4px 10px;font-size:22px}
+  .screen{padding-top:0}
+  .body{grid-template-columns:280px minmax(0,1fr);align-items:start;gap:28px}
+  .side{position:sticky;top:0;height:100vh;overflow-y:auto;grid-template-columns:1fr;grid-template-areas:"top" "pick" "tabs";
+    align-content:center;gap:18px;padding:24px 0}
+  .pick .tool{width:100%}
+  .tabs{grid-template-columns:1fr;gap:8px}
+  .tabs button{flex-direction:row;justify-content:flex-start;gap:14px;padding:8px 14px;font-size:26px}
+  .tabs i{width:32px;height:32px;background-size:32px 32px}
+  main{padding-top:24px}
 }
+@media(max-width:899px){:lang(ja) .tabs button{font-size:13px}}  /* kana are a full square each: メニュー in a 360px phone's key */
 main>section:not(.on){display:none}
 
-/* the page's language: both keys, the one in use pressed */
-.langs{display:flex;gap:4px}
-.langs button[aria-pressed=true]{border-image-source:var(--px-key-down);color:var(--gold);filter:none}
+/* the page's language: a key with the flag and the name; pressed, a list of them on the console's plastic */
+.pick{position:relative}
+.pick .tool{gap:8px;padding:2px 10px;font-size:22px}
+.pick .tool span{white-space:nowrap}
+.flag{flex:none;width:36px;height:26px;background:0 0/100% 100%}
+.caret{flex:none;width:15px;height:9px;margin-left:auto;background:var(--px-caret) 0 0/100% 100%}
+.pick-list{position:absolute;z-index:5;right:0;top:calc(100% + 6px);min-width:100%;width:max-content;max-height:min(70vh,560px);overflow-y:auto;
+  display:grid;padding:4px;border:calc(4*var(--u)) solid transparent;border-image:var(--px-plastic) 4 fill/calc(4*var(--u));
+  box-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 var(--ink)}
+.pick-list button{appearance:none;-webkit-appearance:none;display:flex;align-items:center;gap:10px;padding:4px 10px;border:0;background:none;
+  color:var(--paper);font:400 22px/1.2 var(--px);text-align:left;cursor:pointer}
+.pick-list button:hover,.pick-list button:focus-visible{background:var(--k1);outline:0}
+.pick-list button[aria-checked=true]{color:var(--gold)}
+@media(min-width:900px){.pick-list{left:0;right:auto;width:100%}}
+@media(max-width:600px){.pick .tool span{display:none}}
 
 .top{display:flex;align-items:center;gap:14px}
 .mark{flex:none;width:64px;height:64px;background:var(--px-logo) 0 0/100% 100%}
@@ -60,6 +83,8 @@ main>section:not(.on){display:none}
   border:calc(4*var(--u)) solid transparent;border-image:var(--px-key) 4 fill/calc(4*var(--u));background:none;color:var(--paper);
   font:400 22px/1.2 var(--px);text-decoration:none;text-shadow:0 2px 0 var(--ink);letter-spacing:.02em;white-space:nowrap;cursor:pointer;
   filter:drop-shadow(var(--u) var(--u) 0 rgba(0,0,0,.6))}
+.btn{max-width:100%;white-space:normal}  /* a long name on a narrow phone goes on two lines, inside the key */
+.btn i{flex:none}
 .btn:hover,.tool:hover{transform:translateY(calc(-1*var(--u)))}
 .btn:active,.tool:active{transform:translate(var(--u),var(--u));border-image-source:var(--px-key-down);filter:none}
 .tool{font-size:20px;padding:0 6px}
@@ -136,25 +161,27 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
 </head>
 <body>
 <div class="screen">
+  <div class="body">
+  <aside class="side">
   <header class="top">
     <div class="mark" role="img" aria-label="SAROO Link"></div>
     <div class="who"><b>SAROO Link</b><span id="where">…</span></div>
-    <div class="langs" role="group" aria-label="Language / Idioma">
-      <button class="tool" type="button" data-lang="pt" lang="pt">PT</button>
-      <button class="tool" type="button" data-lang="en" lang="en">EN</button>
-    </div>
   </header>
-  <div class="body">
+  <div class="pick" id="pick">
+    <button class="tool" type="button" id="pick-now" aria-haspopup="true" aria-expanded="false" aria-label="Language"><i class="flag"></i><span></span><i class="caret"></i></button>
+    <div class="pick-list" id="pick-list" role="menu" hidden></div>
+  </div>
   <nav class="tabs" id="tabs">
     <button type="button" data-go="home"><i style="background-image:var(--px-system)"></i><span data-t="tab-home">Home</span></button>
     <button type="button" data-go="games"><i style="background-image:var(--px-disc)"></i><span data-t="tab-games">Games</span></button>
     <button type="button" data-go="ra"><i style="background-image:var(--px-trophy)"></i><span data-t="tab-ra">Achievements</span></button>
     <button type="button" data-go="saves"><i style="background-image:var(--px-save)"></i><span data-t="tab-saves">Saves</span></button>
     <button type="button" data-go="online"><i style="background-image:var(--px-net)"></i><span data-t="tab-online">Online</span></button>
-    <button type="button" data-go="menu"><i style="background-image:var(--px-screen)"></i><span data-t="tab-menu">Menu</span></button>
+    <button type="button" data-go="menu"><i style="background-image:var(--px-tv)"></i><span data-t="tab-menu">Menu</span></button>
     <button type="button" data-go="card"><i style="background-image:var(--px-cart)"></i><span data-t="tab-card">Card</span></button>
     <button type="button" data-go="system"><i style="background-image:var(--px-system)"></i><span data-t="tab-system">System</span></button>
   </nav>
+  </aside>
   <main>
     <section class="panel" data-tab="home">
       <h2><i style="background-image:var(--px-system)"></i><span data-t="now">Now</span></h2>
@@ -601,23 +628,61 @@ dialog::backdrop{background:rgba(5,5,8,.8)}
 </div>
 <div id="toast" hidden></div>
 <script>
-const LANGS = /*LANGS*/{};
-let lang = localStorage.lang || ((navigator.language || "").startsWith("pt") ? "pt" : "en");
+const LANGS = /*LANGS*/{}, LANG_CODES = /*LANG_CODES*/[];  // English here; every other language is /lang/<code>.json
+// The page's languages, by name in themselves; the first the browser asks for that the page has, else English.
+const NAMES = {pt: "Português", en: "English", es: "Español", fr: "Français", de: "Deutsch", it: "Italiano", pl: "Polski", ro: "Română",
+  sv: "Svenska", el: "Ελληνικά", ru: "Русский", ja: "日本語", zh: "简体中文", "zh-Hant": "繁體中文"};
+const known = code => LANG_CODES.includes(code) ? code : null;
+let lang = "en";
+const want = known(localStorage.lang) || (navigator.languages || [navigator.language || ""]).map(l =>
+  /^zh-(TW|HK|MO|Hant)/i.test(l) ? "zh-Hant" : known(l) || known(l.split("-")[0])).find(Boolean) || "en";
 const t = key => (LANGS[lang] || {})[key] || (LANGS.en || {})[key] || key;
 const $ = id => document.getElementById(id);
 let last = null, games = null;
 
 function words() {
   document.documentElement.lang = lang;
-  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang == lang));
+  const now = $("pick-now");
+  now.querySelector(".flag").style.backgroundImage = "var(--px-flag-" + lang + ")";
+  now.querySelector("span").textContent = NAMES[lang] || lang;
+  document.querySelectorAll("#pick-list button").forEach(b => b.setAttribute("aria-checked", b.dataset.lang == lang));
   document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
   if (last) status(last);
   if (games) list(games);
 }
-document.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
-  localStorage.lang = lang = b.dataset.lang;
-  words();
-  dispatchEvent(new Event("lang"));
+// The language key: its list, one row per language with its flag; Escape or a click elsewhere closes it.
+$("pick-list").append(...Object.keys(NAMES).filter(known).map(code => {
+  const b = document.createElement("button");
+  b.type = "button"; b.setAttribute("role", "menuitemradio"); b.lang = b.dataset.lang = code;
+  b.innerHTML = '<i class="flag" style="background-image:var(--px-flag-' + code + ')"></i>';
+  b.append(NAMES[code]);
+  b.onclick = () => {
+    localStorage.lang = code;
+    pick(false);
+    speak(code);
+  };
+  return b;
+}));
+// A language's texts, fetched the first time it is wanted (the browser keeps the file: the Link answers 304 after).
+const texts = code => LANGS[code] ? Promise.resolve() : fetch("/lang/" + code + ".json").then(r => r.ok ? r.json() : Promise.reject())
+  .then(j => { LANGS[code] = j; });
+function speak(code) {
+  return texts(code).then(() => { lang = code; }, () => toast(t("lost"))).then(() => { words(); dispatchEvent(new Event("lang")); });
+}
+function pick(open) {
+  $("pick-list").hidden = !open;
+  $("pick-now").setAttribute("aria-expanded", open);
+  if (open) $("pick-list").querySelector("[aria-checked=true]")?.focus();
+}
+$("pick-now").onclick = () => pick($("pick-list").hidden);
+addEventListener("click", e => { if (!$("pick").contains(e.target)) pick(false); });
+$("pick").addEventListener("keydown", e => {
+  const rows = [...$("pick-list").children], at = rows.indexOf(document.activeElement);
+  if (e.key == "Escape") { pick(false); $("pick-now").focus(); }
+  else if ((e.key == "ArrowDown" || e.key == "ArrowUp") && !$("pick-list").hidden) {
+    e.preventDefault();
+    rows[(at + (e.key == "ArrowDown" ? 1 : rows.length - 1)) % rows.length].focus();
+  }
 });
 
 // What the Link itself says (RetroAchievements' state, the saves, MQTT, an update, an error) comes in English: in
@@ -1645,6 +1710,12 @@ document.querySelectorAll("form[data-post]").forEach(form => form.onsubmit = asy
 $("fw-auto").onchange = event => fetch("/update", {method: "POST", body: new URLSearchParams({action: "auto", value: event.target.checked ? 1 : 0})}).catch(() => toast(t("lost")));
 
 words();
+if (want != "en") {  // the page shows once it speaks the language, or after 3 s in English
+  document.body.style.visibility = "hidden";
+  const show = () => document.body.style.visibility = "";
+  setTimeout(show, 3000);
+  speak(want).then(show);
+}
 poll();
 </script>
 </body>
