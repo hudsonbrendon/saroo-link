@@ -29,8 +29,8 @@ main{display:grid;gap:20px;min-width:0;align-content:start}
 .screen{max-width:1180px}
 
 /* the menu: one key per part of the page; only that part shows (go() in the script). A phone: the mark and the
-   language over a 4x2 block of keys, over the page. Wider: all of it in a column beside the page that stays put,
-   centred in the window, while the page scrolls */
+   language over a 4x2 block of keys, over the page. Wider: all of it in a column beside the page, at the top, that
+   stays put while the page scrolls */
 .body{display:grid;gap:16px}
 .side{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"top pick" "tabs tabs";align-items:center;gap:16px 12px}
 .side .top{grid-area:top}.pick{grid-area:pick}.tabs{grid-area:tabs}
@@ -45,8 +45,8 @@ main{display:grid;gap:20px;min-width:0;align-content:start}
 @media(min-width:900px){
   .screen{padding-top:0}
   .body{grid-template-columns:280px minmax(0,1fr);align-items:start;gap:28px}
-  .side{position:sticky;top:0;height:100vh;overflow-y:auto;grid-template-columns:1fr;grid-template-areas:"top" "pick" "tabs";
-    align-content:center;gap:18px;padding:24px 0}
+  .side{position:sticky;top:0;max-height:100vh;overflow-y:auto;grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "pick" "tabs";
+    align-content:start;gap:18px;padding:24px 0}
   .pick .tool{width:100%}
   .tabs{grid-template-columns:1fr;gap:8px}
   .tabs button{flex-direction:row;justify-content:flex-start;gap:14px;padding:8px 14px;font-size:26px}
