@@ -75,6 +75,8 @@ static const char *T(const char *en, const char *pt) {
     return en;
 }
 
+const char *menu_text(const char *en, const char *pt) { return T(en, pt); }
+
 static String with(const char *text, ...) {
     char out[sizeof(mail::ack_text)];
     va_list args;
@@ -735,6 +737,11 @@ static void answer(uint32_t seq, uint32_t result, const String &text) {
 }
 
 static void handle(uint32_t seq, uint32_t req, uint32_t lang, const char *a, const char *b) {
+    if (lang != tv_lang && lang < 14) {  // kept: a Link that restarts during a game still speaks the TV's language (Discord's status)
+        Preferences prefs;
+        prefs.begin("menu");
+        prefs.putUInt("lang", lang);
+    }
     tv_lang = lang;
     if (req == REQ_WIFI_SCAN) {
         answer(seq, 0, scan_networks());
@@ -888,7 +895,12 @@ void menu_link_web(WebServer &web) {
     });
 }
 
-void menu_link_begin() { xTaskCreate(task, "menu_link", 8192, nullptr, 2, nullptr); }
+void menu_link_begin() {
+    Preferences prefs;
+    prefs.begin("menu", true);
+    tv_lang = prefs.getUInt("lang", 1);
+    xTaskCreate(task, "menu_link", 8192, nullptr, 2, nullptr);
+}
 bool menu_link_there() { return there; }
 bool menu_link_alive() { return alive; }
 

@@ -35,6 +35,7 @@
 #include <mbedtls/platform.h>
 #include "popup.h"
 #include "saturn.h"
+#include "discord.h"
 #include "p2_page.h"
 #include "menu_link.h"
 #include "fwupdate.h"
@@ -481,22 +482,41 @@ static void api_status() {
                                           ",\"mqtt\":" + json(mqtt_status()) + ",\"mqtt_host\":" + json(mqtt_host()) + ",\"files\":" + json((bool)cart_files_ok()) + ",\"uptime\":" + String(millis() / 1000) + ",\"update\":" + update_json() + ",\"clock\":" + clock_json() + ",\"usb\":" + usb_json() + ",\"netlink\":" + netlink_json() + ",\"cart_info\":" + json(cart_info) + ",\"log\":" + json(log) + "}");
 }
 
-// What the Saturn is doing now, for a presence elsewhere (tools/discord.py: Discord's): where it is (off, menu or
-// game), the game (RetroAchievements' title, else its folder on the card), since when (Unix time, 0 not known), its
-// time played in all, and RetroAchievements' part: the game's id and icon, its own line of what is going on, the
-// achievements, and the last one unlocked (at: Unix time, 0 not known; badge: its image; n: unlocks since power on).
-static void api_now() {
+// What the Saturn is doing now (discord.h's LinkNow): where it is (off, menu or game), the game (RetroAchievements'
+// title, else its folder on the card), since when (Unix time, 0 not known), its time played in all, and
+// RetroAchievements' part: the game's id and icon, its own line of what is going on, the achievements, and the last
+// one unlocked (at: Unix time, 0 not known; badge: its image; unlocks: since power on). Discord's status
+// (discord.cpp) is made of it; GET /api/now gives it to anything else.
+LinkNow link_now() {
+    LinkNow n;
     Played p;
-    String md5 = playing == 1 ? played_now(p) : "";
+    n.md5 = playing == 1 ? played_now(p) : "";
     RaState ra = ra_state();
-    String game = ra.tracking ? ra.game : md5.length() ? games_folder(md5) : "";
-    const char *where = !cart_ready || playing < 0 || !saturn_alive() ? "off" : playing == 1 ? "game" : "menu";
+    n.game = ra.tracking ? ra.game : n.md5.length() ? games_folder(n.md5) : "";
+    n.where = !cart_ready || playing < 0 || !saturn_alive() ? "off" : playing == 1 ? "game" : "menu";
+    n.since = p.last, n.secs = p.secs;
+    n.user = ra.user, n.icon = ra.icon, n.presence = ra.presence;
+    n.game_id = ra.game_id, n.unlocked = ra.unlocked, n.total = ra.total, n.points = ra.points, n.unlocks = ra.unlocks;
+    if (ra.unlocks) n.unlock_title = ra.unlock_title, n.unlock_badge = ra.unlock_badge, n.unlock_points = ra.unlock_points, n.unlock_at = ra.unlock_at;
+    return n;
+}
+
+static void api_now() {
+    LinkNow n = link_now();
     web.send(200, "application/json",
-             String("{\"where\":\"") + where + "\",\"game\":" + json(game) + ",\"md5\":" + json(md5) + ",\"since\":" + String(p.last) + ",\"secs\":" + String(p.secs) +
-                 ",\"ra\":{\"user\":" + json(ra.user) + ",\"id\":" + String(ra.game_id) + ",\"icon\":" + json(ra.icon) + ",\"presence\":" + json(ra.presence) +
-                 ",\"unlocked\":" + String(ra.unlocked) + ",\"total\":" + String(ra.total) + ",\"points\":" + String(ra.points) + ",\"unlock\":{\"title\":" +
-                 json(ra.unlocks ? ra.unlock_title : String()) + ",\"points\":" + String(ra.unlocks ? ra.unlock_points : 0) + ",\"at\":" + String(ra.unlocks ? ra.unlock_at : 0) +
-                 ",\"badge\":" + json(ra.unlocks ? ra.unlock_badge : String()) + ",\"n\":" + String(ra.unlocks) + "}}}");
+             String("{\"where\":\"") + n.where + "\",\"game\":" + json(n.game) + ",\"md5\":" + json(n.md5) + ",\"since\":" + String(n.since) + ",\"secs\":" + String(n.secs) +
+                 ",\"ra\":{\"user\":" + json(n.user) + ",\"id\":" + String(n.game_id) + ",\"icon\":" + json(n.icon) + ",\"presence\":" + json(n.presence) +
+                 ",\"unlocked\":" + String(n.unlocked) + ",\"total\":" + String(n.total) + ",\"points\":" + String(n.points) + ",\"unlock\":{\"title\":" +
+                 json(n.unlock_title) + ",\"points\":" + String(n.unlock_points) + ",\"at\":" + String(n.unlock_at) + ",\"badge\":" + json(n.unlock_badge) +
+                 ",\"n\":" + String(n.unlocks) + "}},\"discord\":" + discord_json() + "}");
+}
+
+// GET /api/discord: the state. POST do=connect|disconnect.
+static void api_discord() {
+    String what = web.arg("do");
+    if (what == "connect") discord_connect();
+    else if (what == "disconnect") discord_disconnect();
+    web.send(200, "application/json", discord_json());
 }
 
 // ---------------------------------------------------------------- the clock
@@ -689,6 +709,8 @@ void setup() {
     web.on("/", HTTP_GET, page_home);
     web.on("/api/status", HTTP_GET, api_status);
     web.on("/api/now", HTTP_GET, api_now);
+    discord_begin();  // before the page can ask for it
+    web.on("/api/discord", HTTP_ANY, api_discord);
     web.on("/api/games", HTTP_GET, api_games);
     web.on("/api/played", HTTP_GET, [] { web.send(200, "application/json", played_json()); });
     web.on("/played", HTTP_POST, [] {

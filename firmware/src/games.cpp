@@ -8,6 +8,7 @@
 
 #include "cart.h"
 #include "fwupdate.h"
+#include "discord.h"
 #include "games.h"
 #include "games_list.h"
 #include "json.h"
@@ -134,6 +135,7 @@ static void games_task(void *) {
             scanning = false;
         }
         update_turn();  // the Link's own updates, on this task's stack (fwupdate.h)
+        discord_turn();  // the owner's Discord status (discord.cpp)
     }
 }
 
