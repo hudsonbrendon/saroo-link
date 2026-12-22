@@ -15,12 +15,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#1c2f8a">
-<title data-i="title">SAROO Link: Wi-Fi for the SAROO, on a real Sega Saturn</title>
-<meta name="description" content="SAROO Link is an ESP32-S3 board on the micro-USB port of a SAROO, the Sega Saturn cartridge that loads games from an SD card. RetroAchievements on the real console, the game list and the saves on a phone, MQTT for Home Assistant. No soldering, and the SAROO keeps its firmware and its FPGA. Young and experimental.">
+<title data-i="title">SAROO Link (beta): Wi-Fi for the SAROO, on a real Sega Saturn</title>
+<meta name="description" content="SAROO Link is an ESP32-S3 board on the micro-USB port of a SAROO, the Sega Saturn cartridge that loads games from an SD card. RetroAchievements on the real console, the game list and the saves on a phone, its own menu on the TV, Discord status, Google Drive backups, MQTT for Home Assistant. No soldering, and the SAROO keeps its firmware and its FPGA. In beta; online play coming soon.">
 <meta property="og:title" content="SAROO Link">
 <meta property="og:description" content="An ESP32-S3 on the SAROO's micro-USB port: RetroAchievements on a real Sega Saturn, the games and the saves on a phone.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://99retro.github.io/saroo-link/img/web-desktop.webp">
+<meta property="og:image" content="https://hudsonbrendon.github.io/saroo-link/img/web-desktop.webp">
 <link rel="icon" href="icon.png" type="image/png">
 <link rel="stylesheet" href="page.css">
 <script>
@@ -30,24 +30,28 @@
 //   "part"   partly checked              some of it seen on a console; the feature's "how" line says what is missing
 //   "built"  built, not on a console yet written and tested on a computer or in simulation only
 //   "wip"    in progress                 being written
-// When one changes, change its "how" line too (key NAME_n, here and in lang/pt.json). State of 14 December 2026.
+// When one changes, change its "how" line too (key NAME_n, here and in lang/pt.json). State of 22 December 2026.
 var STATUS={
-  agent:   "ok",    // the agent in the Saturn, fed by the SAROO: Daytona USA and KOF '97 run with it
-  ra:      "part",  // an unlock reached the site with a computer on the cable; the board logs in and tracks; no unlock by the board yet
-  games:   "ok",    // the board listed the card and asked RetroAchievements (35 folders, 23 known, 19 with achievements)
-  tv:      "part",  // the address on the SAROO menu's bottom line: seen on the TV, written from a computer
+  agent:   "ok",    // the agent in the Saturn, fed by the SAROO: Daytona USA, KOF '97 and Coup run with it
+  ra:      "part",  // an unlock reached the site with a computer on the cable; the board logs in and tracks (1/41 on Discord); no unlock by the board yet
   popup:   "ok",    // seen on the TV over a Daytona USA race (14/12), fired from the page with a real achievement's text and badge
+  discord: "ok",    // "Playing Daytona USA", RetroAchievements' line, 1/41 achievements and the time on Discord (16/12), no computer on
+  cheats:  "ok",    // an Action Replay code's value in Daytona USA's memory every frame, gone when switched off (15/12)
+  played:  "ok",    // time played counted by the board (80 s of Daytona USA), favourites and the last start
+  tvmenu:  "ok",    // the Link's menu on the test console since 15/12
   remote:  "ok",    // reset, a game by name, buttons: Daytona USA opened and its menus gone through into a race by the Link alone (14/12)
   web:     "ok",    // the Link's page, served by the board on a home network
+  games:   "ok",    // the board listed the card and asked RetroAchievements (35 folders, 23 known, 19 with achievements)
   files:   "part",  // list/up/down/delete, saroocfg.txt and the background round trip on the real card; new background not seen on the TV
   mqtt:    "built", // MQTT / Home Assistant: messages checked on a computer, no broker seen from the board
   bridge:  "ok",    // the SAROO's monitor on TCP 9039, checked over Wi-Fi
-  ota:     "ok",    // many times, about 50 s each, with the SAROO on the cable in a powered Saturn
+  ota:     "ok",    // over the air many times; a board on an older version found a release, installed it and restarted by itself (15/12)
   saves:   "ok",    // SS_SAVE.BIN copied by the board, current and previous
-  drive:   "built", // tested on a computer; the board got Google's sign-in code, nobody signed in yet
+  drive:   "ok",    // an account linked on the board, copies going up by themselves (15/12)
   imports: "part",  // a .BUP went into the real SS_SAVE.BIN through the board and read back; no game has loaded one
-  netlink: "built", // FPGA block, module and modem simulated; Link <-> Kronos netlink.c both ways on a computer; never on a console
-  cases:   "built"   // drawn (case/), not printed
+  modem:   "ok",    // the software modem: the homebrew Coup dialled its server from the console and reached its lobby (15/12)
+  netlink: "wip",   // the NetLink games online: coming soon
+  cases:   "built"  // drawn (case/), not printed
 };
 // ---------------------------------------------------------------------------------------------------------
 </script>
@@ -58,12 +62,13 @@ var STATUS={
 
 <header class="top">
   <a class="mark" href="#top" role="img" aria-label="SAROO Link"></a>
-  <div class="who"><b>SAROO Link</b><span data-i="tagline">Wi-Fi for the SAROO, on a real Sega Saturn</span></div>
+  <div class="who"><b>SAROO Link <em class="beta">beta</em></b><span data-i="tagline">Wi-Fi for the SAROO, on a real Sega Saturn</span></div>
   <button class="tool" id="lang" type="button" translate="no" hidden>PT</button>
 </header>
 
 <nav class="tabs" aria-label="Sections">
   <a href="#play" data-i="tab_play">Play</a>
+  <a href="#tv" data-i="tab_tv">TV</a>
   <a href="#web" data-i="tab_web">Web</a>
   <a href="#saves" data-i="tab_saves">Saves</a>
   <a href="#online" data-i="tab_online">Online</a>
@@ -77,15 +82,15 @@ var STATUS={
 <div class="hero">
   <section class="panel intro" aria-labelledby="headline">
     <h1 id="headline" data-i="headline">Your SAROO on <span class="nb">Wi-Fi</span>: RetroAchievements on a real Sega Saturn.</h1>
-    <p class="lede" data-i="lede">SAROO Link is a small ESP32-S3 board on the micro-USB port of a SAROO, the cartridge that loads Sega Saturn games from an SD card. While you play it reads the game's memory through the cartridge, checks RetroAchievements and shows the console on a page on your phone: what is running, the games on the card, your saves. Nothing is soldered, the game images are not touched, and the SAROO keeps its firmware and its FPGA: one more file on the SD card and a 132-byte hook, undone by copying the original file back.</p>
+    <p class="lede" data-i="lede">SAROO Link is a small ESP32-S3 board on the micro-USB port of a SAROO, the cartridge that loads Sega Saturn games from an SD card. While you play it reads the game's memory through the cartridge, unlocks RetroAchievements with a notice over the game, puts the game on your Discord profile and keeps your saves, in Google Drive too. The SAROO's menu gains the Link's screens, and a page on your phone shows and runs the rest. Nothing is soldered, the game images are not touched, and the SAROO keeps its firmware and its FPGA: one more file on the SD card and a 132-byte hook, undone by copying the original file back.</p>
     <div class="strip">
       <!-- STATUS: dated sentence (key "strip" in lang/pt.json) -->
-      <p data-i="strip">Days old and experimental. On 13 December 2026 the first achievement was earned on a real Saturn, with a computer on the cable where the board goes; the board has since taken that place and follows the game, and its own first unlock is still to come. On 14 December the unlock notice was seen on the TV over a race, and the board opened the game and drove its menus by itself. Every feature on this page carries a mark that says how far it was checked.</p>
+      <p data-i="strip">Beta. Everything below runs on a real Saturn today, each with a mark that says how far it was checked: achievements, the unlock on the TV, Discord, cheats, saves and Google Drive, the menu on the TV and the page on the phone. Online play is coming soon. Tested on one SAROO and one Saturn, so expect rough edges, and tell us about them.</p>
       <a class="btn" href="#status" data-i="strip_b"><i aria-hidden="true">A</i>What the marks mean</a>
     </div>
   </section>
   <figure class="phone">
-    <img data-l10n src="img/web-home-600.webp" width="600" height="1200" data-i-alt="alt_home" alt="The Link's page on a phone, with sample data: the game being played with its achievements and the last unlock, and the games on the card.">
+    <img data-l10n src="img/web-home-600.webp" width="600" height="1200" data-i-alt="alt_home" alt="The Link's page on a phone, with sample data: the game being played with its achievements, the last unlock and the game's own line of what is going on.">
   </figure>
 </div>
 
@@ -95,9 +100,9 @@ var STATUS={
       <li class="ic-system"><span data-i="chain_ss">Sega Saturn<small>powers the cartridge</small></span></li>
       <li class="ic-cart" data-by="cartridge slot" data-i-by="by_slot"><span data-i="chain_saroo">SAROO<small>firmware 0.9 + module</small></span></li>
       <li class="me ic-link" data-by="micro-USB"><span data-i="chain_link">SAROO Link<small>ESP32-S3</small></span></li>
-      <li class="ic-net" data-by="Wi-Fi"><span data-i="chain_lan">Phone, computer, home automation<small>browser, MQTT</small></span></li>
+      <li class="ic-net" data-by="Wi-Fi"><span data-i="chain_lan">Phone, computer, the internet<small>browser, RetroAchievements, Discord, Drive, MQTT</small></span></li>
     </ul>
-    <p data-i="chain_p">The SAROO has a micro-USB socket its firmware never used. A module loaded from the SD card, beside the original firmware, turns it into a serial port. Through it the Link leaves a tiny agent in the cartridge's own memory; the Saturn runs it on its interrupts, and the agent copies the bytes the achievements read to where the cartridge can hand them over. The Link is the SAROO's USB host, so no computer stays attached. It is the Saturn sibling of <a href="https://99retro.github.io/sc64-link/">SC64 Link</a> and <a href="https://99retro.github.io/ps1-link/">PS1 Link</a>.</p>
+    <p data-i="chain_p">The SAROO has a micro-USB socket its firmware never used. A module loaded from the SD card, beside the original firmware, turns it into a serial port. Through it the Link leaves a tiny agent in the cartridge's own memory; the Saturn runs it on its interrupts, and the agent copies the bytes the achievements read to where the cartridge can hand them over. The Link is the SAROO's USB host, so no computer stays attached. It is the Saturn sibling of <a href="https://hudsonbrendon.github.io/sc64-link/">SC64 Link</a> and <a href="https://hudsonbrendon.github.io/ps1-link/">PS1 Link</a>.</p>
   </div>
 </section>
 
@@ -106,53 +111,79 @@ var STATUS={
   <ul class="list">
     <li class="row"><b data-i="agent">Open and play</b><span class="v st" data-st="agent"></span>
       <small data-i="agent_s">Pick the game in the SAROO's menu as always. The SAROO's firmware already steps in when a game starts; the agent goes in there, in memory only, and is gone when the console is switched off.</small>
-      <small class="how" data-i="agent_n">Run on the console with Daytona USA (three minutes with every request answered and the music playing, then the session that earned an achievement) and The King of Fighters '97 (nine minutes, the game as usual).</small></li>
+      <small class="how" data-i="agent_n">Run on the console with Daytona USA (minutes at a time, with achievements, the notice on the TV and the remote control), The King of Fighters '97 and the homebrew Coup.</small></li>
     <li class="row"><b>RetroAchievements</b><span class="v st" data-st="ra"></span>
-      <small data-i="ra_s">The Link runs rcheevos, the library the emulators use, on a copy of the memory the achievements read, and sends each unlock to your account. Softcore.</small>
-      <small class="how" data-i="ra_n">An achievement was earned on a real Saturn and reached the site (Daytona USA, 13 December 2026), with a computer on the cable running the same client. The board has signed in, recognised the game on the console and followed it. Missing: an unlock sent by the board itself.</small></li>
-    <li class="row"><b data-i="games">The games on the card</b><span class="v st" data-st="games"></span>
-      <small data-i="games_s">The Link reads the game folders on the SD card and asks RetroAchievements which game each one is. The page marks the ones that have achievements.</small>
-      <small class="how" data-i="games_n">On the test card the board read 35 folders: 23 games known to RetroAchievements, 19 of them with achievements.</small></li>
-    <li class="row"><b data-i="tv">The Link's address on the TV</b><span class="v st" data-st="tv"></span>
-      <small data-i="tv_s">The bottom line of the SAROO's menu, where the versions are, shows where to find the Link on your network.</small>
-      <small class="how" data-i="tv_n">Seen on the TV with a text written from a computer on the cable. The menu draws that line only on its first screen, and moving the cursor clears it.</small></li>
+      <small data-i="ra_s">The Link runs rcheevos, the library the emulators use, on a copy of the memory the achievements read, and sends each unlock to your account. Softcore. Around the unlocks: leaderboards, progress and challenge indicators, the game mastered, and the game's own line of what is going on ("In Race on Beginner Course").</small>
+      <small class="how" data-i="ra_n">An achievement was earned on a real Saturn and reached the site (Daytona USA, 13 December 2026), with a computer on the cable running the same client. The board signs in, recognises the game on the console and follows it, its progress included. Missing: an unlock sent by the board itself.</small></li>
     <li class="row"><b data-i="popup">An unlock on the TV, over the game</b><span class="v st" data-st="popup"></span>
       <small data-i="popup_s">A notice drawn over the running game when an achievement unlocks, as PS1 Link does on a PlayStation.</small>
       <small class="how" data-i="popup_n">Seen on the TV over a Daytona USA race (14 December 2026): the badge in 16 colours, the headline, the name and the description, in a navy box with a gold frame over the game's HUD. It was fired from the page with a real achievement's text and badge; an unlock by the board calls the same code.</small></li>
+    <li class="row"><b>Discord</b><span class="v st" data-st="discord"></span>
+      <small data-i="discord_s">The Saturn's game on your Discord profile, as a console's game is: "Playing Daytona USA", its icon, the time since it started, the game's line of what is going on, achievements and points, a new unlock for a minute. "In the SAROO's menu" between games, nothing with the Saturn off. Link it like the Drive, with a code at discord.com/activate, from the page or from the TV's Discord tab with a QR. No computer and no Discord app stay on; the permission is the status only.</small>
+      <small class="how" data-i="discord_n">Seen on Discord on 16 December 2026: "Playing Daytona USA", RetroAchievements' line, 1/41 achievements and the time, with no computer on. The status uses the call Discord's own SDK makes for consoles, which Discord does not document: Discord may change it.</small></li>
+    <li class="row"><b data-i="cheats">Cheats</b><span class="v st" data-st="cheats"></span>
+      <small data-i="cheats_s">Action Replay codes per game, switched on and off one by one, on the page or on the TV, or looked up in libretro-database's lists and picked by region. The agent writes them into the game's memory every frame. Achievements wait while cheats are on.</small>
+      <small class="how" data-i="cheats_n">Seen on the console with Daytona USA (15 December 2026): the code's value in the game's memory every frame, gone when switched off.</small></li>
+    <li class="row"><b data-i="played">Time played and favourites</b><span class="v st" data-st="played"></span>
+      <small data-i="played_s">The Link counts the time each game runs and remembers when it last started. A star marks your favourites, on the page and in the TV's list.</small>
+      <small class="how" data-i="played_n">Counted by the board with Daytona USA running.</small></li>
+  </ul>
+</section>
+
+<section class="panel" id="tv">
+  <h2><i style="background-image:var(--px-system)"></i><span data-i="tv_h">On the TV</span></h2>
+  <div class="pad">
+    <p data-i="tv_p">The Link brings its own version of the SAROO's menu: the same games and the same pad, a new look, and the Link's screens in a column on the left (START, then L and R between them). It is optional, built from the SAROO's own source, and the original goes back with one file. These pictures are that menu, drawn on a computer by the same code.</p>
+    <div class="shots tv">
+      <figure><img loading="lazy" data-l10n src="img/tv-games.webp" width="960" height="720" data-i-alt="alt_tv_games" alt="The games on the card in the Link's menu: a trophy on the ones with achievements, a star on the favourites, the cover beside the list."><figcaption data-i="cap_tv_games">The games, with trophies and favourites</figcaption></figure>
+      <figure><img loading="lazy" data-l10n src="img/tv-sheet.webp" width="960" height="720" data-i-alt="alt_tv_sheet" alt="A game's sheet: the time played, the achievements unlocked, what the game is, and its video."><figcaption data-i="cap_tv_sheet">A game's sheet</figcaption></figure>
+      <figure><img loading="lazy" data-l10n src="img/tv-link.webp" width="960" height="720" data-i-alt="alt_tv_link" alt="The Link tab: connected, the network, the address and the signal, the updates, the account, and a QR code to open the Link on a phone."><figcaption data-i="cap_tv_link">The Link, and a QR for the phone</figcaption></figure>
+      <figure><img loading="lazy" data-l10n src="img/tv-discord.webp" width="960" height="720" data-i-alt="alt_tv_discord" alt="The Discord tab: the code to type at discord.com/activate and a QR code that opens it."><figcaption data-i="cap_tv_discord">Discord, linked from the sofa</figcaption></figure>
+    </div>
+  </div>
+  <ul class="list rule">
+    <li class="row"><b data-i="tvmenu">The Link's menu</b><span class="v st" data-st="tvmenu"></span>
+      <small data-i="tvmenu_s">Seven tabs: the Link (its state, a QR to the page, its updates), Wi-Fi (pick a network and type its password with the pad), RetroAchievements (sign in by QR or on the TV), the saves on the card (back up, delete), Google Drive, Discord, and settings: the language (the SAROO's 14), six colour themes, the order of the games, the menu's music and picture. The Saturn's clock is set from the network when the menu starts.</small>
+      <small class="how" data-i="tvmenu_n">In use on the test console since 15 December 2026. Twelve of the languages were translated by a machine and nobody native has read them yet.</small></li>
+    <li class="row"><b data-i="sheet">Each game</b><span class="v" data-i="sheetv">[A and X]</span>
+      <small data-i="sheet_s">A on a game opens its sheet: the time played, the achievements unlocked, what the game is (Wikipedia's summary, in the TV's language when its Wikipedia has the game) and a short video where the cover goes, when there is one. X opens its options: favourite, expansion RAM, its cover, its cheats.</small></li>
   </ul>
 </section>
 
 <section class="panel" id="web">
   <h2><i style="background-image:var(--px-system)"></i><span data-i="web_h">From a phone or a computer</span></h2>
   <div class="pad">
-    <p data-i="web_p">The Link serves a page at <code>http://saroolink.local/</code> in the same pixel art as this one, in English and Portuguese. These pictures are that page, with sample data.</p>
+    <p data-i="web_p">The Link serves a page at <code>http://saroolink.local/</code> in the same pixel art as this one, in the SAROO's 14 languages, with a flag to pick one. Eight tabs: Home, Games, Trophies, Saves, Online, Menu, Card and System. These pictures are that page, with sample data.</p>
     <div class="shots">
-      <figure><img loading="lazy" data-l10n src="img/web-home-600.webp" width="600" height="1200" data-i-alt="alt_home" alt="The Link's page on a phone, with sample data: the game being played with its achievements and the last unlock, and the games on the card."><figcaption data-i="cap_home">Now, and the games</figcaption></figure>
-      <figure><img loading="lazy" data-l10n src="img/web-ra-600.webp" width="600" height="1200" data-i-alt="alt_ra" alt="The RetroAchievements account and the saves: copy now, download the current copy or the one before."><figcaption data-i="cap_ra">Account and saves</figcaption></figure>
-      <figure><img loading="lazy" data-l10n src="img/web-netlink-600.webp" width="600" height="1200" data-i-alt="alt_netlink" alt="The NetLink panel: this SAROO's FPGA has no modem; the other player's address and the port to answer on."><figcaption>NetLink</figcaption></figure>
-      <figure><img loading="lazy" data-l10n src="img/web-saroo-600.webp" width="600" height="1200" data-i-alt="alt_saroo" alt="The MQTT settings and the SAROO panel: what the cartridge answers, and the Link's log, in green on black."><figcaption data-i="cap_saroo">Network and the SAROO</figcaption></figure>
+      <figure><img loading="lazy" data-l10n src="img/web-home-600.webp" width="600" height="1200" data-i-alt="alt_home" alt="The Link's page on a phone, with sample data: the game being played with its achievements, the last unlock and the game's own line of what is going on."><figcaption data-i="cap_home">Now</figcaption></figure>
+      <figure><img loading="lazy" data-l10n src="img/web-ra-600.webp" width="600" height="1200" data-i-alt="alt_ra" alt="The RetroAchievements tab: the account, the points and the games with achievements."><figcaption data-i="cap_ra">Trophies</figcaption></figure>
+      <figure><img loading="lazy" data-l10n src="img/web-saves-600.webp" width="600" height="1200" data-i-alt="alt_saves" alt="The Saves tab: copy the card's saves now, download the current copy or the one before, and each game's saves."><figcaption data-i="cap_saves">Saves</figcaption></figure>
+      <figure><img loading="lazy" data-l10n src="img/web-online-600.webp" width="600" height="1200" data-i-alt="alt_online" alt="The Online tab: Discord, with its Connect and Disconnect buttons, and the modem."><figcaption data-i="cap_online">Online</figcaption></figure>
     </div>
-    <figure class="desk"><img loading="lazy" data-l10n src="img/web-desktop.webp" width="1000" height="1180" data-i-alt="alt_desktop" alt="The same page on a computer: the panels side by side."></figure>
+    <figure class="desk"><img loading="lazy" data-l10n src="img/web-desktop.webp" width="1000" height="780" data-i-alt="alt_desktop" alt="The same page on a computer: the tabs in a column, and the games on the card with their trophies, favourites and time played."></figure>
   </div>
   <ul class="list rule">
     <li class="row"><b data-i="web1">The page</b><span class="v st" data-st="web"></span>
-      <small data-i="web1_s">What is running with its achievements and the last unlock, the games on the card, the account, the saves, the network, and what the cartridge itself reports.</small>
+      <small data-i="web1_s">What is running with its achievements and the last unlock, the games on the card, the account, the saves, Discord, the menu's look, the card's files, the network and the Link itself.</small>
       <small class="how" data-i="web_n">Served by the board on a home network and used from a phone, with the SAROO in a powered Saturn.</small></li>
+    <li class="row"><b data-i="games">The games on the card</b><span class="v st" data-st="games"></span>
+      <small data-i="games_s">The Link reads the game folders on the SD card and asks RetroAchievements which game each one is. From the page: add a game (its .cue and .bin, or an .iso) over Wi-Fi, set its cover, its cheats, delete it.</small>
+      <small class="how" data-i="games_n">On the test card the board read 35 folders: 23 games known to RetroAchievements, 19 of them with achievements. Over Wi-Fi a 600 MB disc takes about an hour.</small></li>
     <li class="row"><b data-i="files">Files and settings of the card</b><span class="v st" data-st="files"></span>
-      <small data-i="files_s">The files on the SAROO's SD card and its settings, from the browser.</small>
+      <small data-i="files_s">The files on the SAROO's SD card and its settings (<code>saroocfg.txt</code>), the menu's background and music, from the browser.</small>
       <small class="how" data-i="files_n">On the real card, through the board: listing, upload, download and delete (the SAROO's own files are refused), <code>saroocfg.txt</code> edited, read back and put back, and the menu's background swapped and restored, the card ending byte for byte as it began. A new background has not been seen on the TV yet.</small></li>
+    <li class="row"><b data-i="remote">The console from your phone</b><span class="v st" data-st="remote"></span>
+      <small data-i="remote_s">With nobody at the Saturn: reset it, open a game by name from the SAROO's list, press the pad's buttons in the menu and in the game.</small>
+      <small class="how" data-i="remote_n">On 14 December 2026 the board reset the Saturn, opened Daytona USA and went through its menus into a race by itself. A game that freezes with its interrupts off cannot be reached from the cartridge: it needs the console's RESET button, and then the Link opens the last game again.</small></li>
+    <li class="row"><b data-i="ota">Updates</b><span class="v st" data-st="ota"></span>
+      <small data-i="ota_s">The Link looks at this project's newest release once a day, or when asked from the page or the TV, and installs it into its other program slot, restarting only with no game running. The menu made for that version follows onto the card. Off by default. The SAROO's own firmware is never touched.</small>
+      <small class="how" data-i="ota_n">On 15 December 2026 a board on an older version found the release, installed it and restarted by itself. Over the network from PlatformIO too, about 50 seconds each.</small></li>
     <li class="row"><b>Home Assistant</b><span class="v st" data-st="mqtt"></span>
-      <small data-i="mqtt_s">The state, the game and each unlock go out by MQTT with discovery: 14 entities, and two commands (the line on the TV, restart).</small>
+      <small data-i="mqtt_s">The state, the game and each unlock go out by MQTT with discovery: 15 entities, and two commands (the line on the TV, restart).</small>
       <small class="how" data-i="mqtt_n">The messages are checked on a computer against what Home Assistant reads. The board has not been seen talking to a broker yet.</small></li>
     <li class="row"><b data-i="bridge">The cartridge over the network</b><span class="v st" data-st="bridge"></span>
       <small data-i="bridge_s">The module's monitor (the cartridge's memory, the FPGA's registers, the files on the card) answers on a TCP port, for the project's tools.</small>
       <small class="how" data-i="bridge_n">Checked over Wi-Fi with the cartridge in a powered Saturn.</small></li>
-    <li class="row"><b data-i="ota">Updates over Wi-Fi</b><span class="v st" data-st="ota"></span>
-      <small data-i="ota_s">A new firmware for the board goes over the network, from PlatformIO.</small>
-      <small class="how" data-i="ota_n">Done many times, about 50 seconds each, with the SAROO on the cable in a powered Saturn.</small></li>
-    <li class="row"><b data-i="remote">The console from your phone</b><span class="v st" data-st="remote"></span>
-      <small data-i="remote_s">With nobody at the Saturn: reset it, open a game by name from the SAROO's list, press the pad's buttons in the menu and in the game.</small>
-      <small class="how" data-i="remote_n">On 14 December 2026 the board reset the Saturn, opened Daytona USA and went through its menus into a race by itself. A game that freezes with its interrupts off cannot be reached from the cartridge: it needs the console's RESET button, and then the Link opens the last game again.</small></li>
   </ul>
 </section>
 
@@ -163,31 +194,30 @@ var STATUS={
   </div>
   <ul class="list rule">
     <li class="row"><b data-i="saves1">Copies on the Link</b><span class="v st" data-st="saves"></span>
-      <small data-i="saves_s">The Link copies the file when the SAROO shows up, and keeps that copy and the one before. Both download from the page.</small>
+      <small data-i="saves_s">The Link copies the file when the SAROO shows up, and keeps that copy and the one before. Both download from the page, and each game's saves can be taken out or deleted one by one, on the page or on the TV.</small>
       <small class="how" data-i="saves_n">Copied by the board with a game running. By cable, the copy was identical to one made with a card reader.</small></li>
     <li class="row"><b>Google Drive</b><span class="v st" data-st="drive"></span>
-      <small data-i="drive_s">A copy of the saves in your own Google Drive, with the narrowest permission Google has: the Link sees only the files it made itself. What it does with it is on the <a href="privacy.html">privacy page</a>.</small>
-      <small class="how" data-i="drive_n">Tested on a computer. On the board, Google handed out the sign-in code; nobody has signed in yet, so nothing has reached a Drive.</small></li>
+      <small data-i="drive_s">A copy of the saves in your own Google Drive, linked with a code from the page or the TV, with the narrowest permission Google has: the Link sees only the files it made itself. What it does with it is on the <a href="privacy.html">privacy page</a>.</small>
+      <small class="how" data-i="drive_n">An account linked on the board on 15 December 2026, and the copies going up by themselves since.</small></li>
     <li class="row"><b data-i="imports">Saves from somewhere else</b><span class="v st" data-st="imports"></span>
-      <small data-i="imports_s">Bring a save someone else made into your card.</small>
-      <small class="how" data-i="imports_n">A <code>.BUP</code> taken from the real card went into another game's place in <code>SS_SAVE.BIN</code> through the board and read back identical; then the card was put back as it was. No game has loaded an imported save yet. A game needs its own place in the file first: start it once on the console.</small></li>
+      <small data-i="imports_s">Bring into your card a save someone else made: a <code>.BUP</code>, or an emulator's backup memory (Mednafen and Beetle Saturn's <code>.bkr</code>, Yabause and Kronos's <code>bkram.bin</code>, a backup cartridge's <code>.bcr</code>); every save in it goes in.</small>
+      <small class="how" data-i="imports_n">A <code>.BUP</code> taken from the real card went into another game's place in <code>SS_SAVE.BIN</code> through the board and read back identical; then the card was put back as it was. No game has loaded an imported save yet, and the emulators' files were checked on a computer only. A game needs its own place in the file first: start it once on the console.</small></li>
   </ul>
 </section>
 
 <section class="panel" id="online">
-  <h2><i style="background-image:var(--px-net)"></i><span data-i="online_h">Online play</span></h2>
-  <p class="flag" data-i="online_flag">Not playable yet, and it is the part that asks the most of your cartridge. Read this before you want it.</p>
+  <h2><i style="background-image:var(--px-net)"></i><span data-i="online_h">Online play: coming soon</span></h2>
+  <p class="flag" data-i="online_flag">Coming soon. The modem already works for homebrew made for it; the Saturn's own NetLink games are next. Nothing here asks you to rewrite your cartridge's FPGA.</p>
   <div class="pad">
-    <p data-i="online_p">The Saturn's NetLink was a modem in the cartridge slot. SAROO Link makes the SAROO be that modem, with the internet as the telephone line: the game dials, and the call is a connection to another Link, or to an emulator with NetLink (Yabause, Kronos).</p>
+    <p data-i="online_p">The Saturn's NetLink was a modem in the cartridge slot. SAROO Link makes the SAROO be that modem, with the internet as the telephone line: the game dials, and the call is a connection to a server, to another Link, or to an emulator with NetLink (Yabause, Kronos).</p>
   </div>
   <ul class="list rule">
-    <li class="row"><b data-i="nl1">The modem and the line</b><span class="v st" data-st="netlink"></span>
-      <small data-i="nl1_s">Three pieces: the modem's serial chip as a block of the SAROO's FPGA, the module carrying its bytes, and on the board the modem's commands and the call over TCP.</small>
-      <small class="how" data-i="netlink_n">All written. On a computer, two simulated Saturns call each other through the real code, and the Link calls, and is called by, the NetLink code of the Kronos emulator itself. That emulator code damages data on its own: the project carries a fix to build it with. The FPGA block compiles and passes its simulation. It has never run on a console, and no NetLink game has been tried.</small></li>
-    <li class="row"><b data-i="nl2">A new image for the FPGA</b><span class="v" data-i="nl2v">[your decision]</span>
-      <small data-i="nl2_s">The modem exists only after a new bitstream is written to the SAROO's FPGA, and a bad one can only be undone with a JTAG programmer. The project has not written it to a cartridge yet. Until then the Link's page says the SAROO has no modem, and everything else works as before.</small></li>
-    <li class="row"><b data-i="nl3">The modem's interrupt</b><span class="v" data-i="nl3v">[open question]</span>
-      <small data-i="nl3_s">A game that asks the modem for bytes should work. A game that waits for the modem to interrupt needs one more piece of FPGA that nobody has written: how the Saturn asks a cartridge which device interrupted is not documented anywhere we found.</small></li>
+    <li class="row"><b data-i="modem">A modem in software</b><span class="v st" data-st="modem"></span>
+      <small data-i="modem_s">The modem's serial chip as memory the Link serves, for games built to use it, with the community's phone book of servers. The FPGA is not touched.</small>
+      <small class="how" data-i="modem_n">On 15 December 2026 the homebrew Coup dialled its server from the console and reached its lobby, with other players' names in it.</small></li>
+    <li class="row"><b data-i="nl1">The NetLink games</b><span class="v st" data-st="netlink"></span>
+      <small data-i="nl1_s">The games sold for the NetLink, online again from a SAROO: the next part of the project.</small>
+      <small class="how" data-i="netlink_n">The modem, its commands and the call over TCP are written and tested on a computer: two simulated Saturns call each other through the real code, and the Link calls, and is called by, the NetLink code of the Kronos emulator. What is missing is the road from a retail game's modem to the Link without rewriting the cartridge's FPGA.</small></li>
   </ul>
 </section>
 
@@ -202,7 +232,7 @@ var STATUS={
     <div class="row kv"><dt data-i="p_power">Power</dt><dd data-i="p_power_v">A 5 V USB charger and a USB-A to USB-C cable, for the board</dd></div>
     <div class="row kv"><dt data-i="p_more">Also</dt><dd data-i="p_more_v">A reader for the SAROO's SD card, and a computer for the one-time preparation</dd></div>
   </dl>
-  <h3 data-i="steps_h">Seven steps</h3>
+  <h3 data-i="steps_h">Eight steps</h3>
   <ol class="steps">
     <li><b data-i="s1">Leave the USB-OTG pad open.</b><small data-i="s1s">It comes open on these boards. The 5 V line of the SAROO's micro-USB goes straight into the cartridge's 5 V: a board that sends 5 V down the cable would feed a Saturn that is switched off. With the pad open the board sends none, and the Saturn powers the SAROO. (SC64 Link asks for the opposite: a board closed for it is not for this.)</small><small data-i="s1x">The pad is a pair of small solder pads marked <code>USB-OTG</code> on the back of the board. Open means no solder joins them.</small></li>
     <li id="install"><b data-i="s2">Flash the Link.</b><small data-i="s2s">From Chrome or Edge on a computer, with the board's <code>COM</code> socket on a USB cable: the button below writes version <span id="fw-version">the latest</span>. Nothing to install. If the board does not show up there, use its <code>USB</code> socket instead: unplug, hold the <code>BOOT</code> button, plug the cable in and let go after two seconds.</small><small data-i="s2x">In the list the browser shows, the board is the USB serial port. Accept the erase the installer offers and wait until it says the installation is complete. The board tested here did not power up from a USB-C to USB-C cable on <code>COM</code>: use a USB-A to USB-C one. After flashing through the <code>USB</code> socket, unplug the board and plug it in again.</small>
@@ -222,11 +252,12 @@ python3 tools/saroo.py patch mcuapp.orig.bin mcuapp.bin   # the original + the h
 # copy mcuapp.bin and fw-link/build/mculink.bin to /SAROO/ on the card</code></pre>
       <small data-i="s3r">To undo it, copy <code>mcuapp.orig.bin</code> back over <code>mcuapp.bin</code>. Or only delete <code>mculink.bin</code>: without that file the hook does nothing. The game images, the SAROO's Saturn-side firmware and its FPGA are never written.</small></li>
     <li><b data-i="s4">Plug it in.</b><small data-i="s4s">The card goes back into the SAROO and the SAROO into the Saturn. The board's <code>USB</code> socket goes to the SAROO's micro-USB, its <code>COM</code> socket to the charger.</small><small data-i="s4x">Never put a computer, or a board that sends 5 V, on the SAROO's micro-USB while the cartridge sits in a Saturn that is off. With nothing on the cable, the SAROO behaves as it always did.</small></li>
-    <li><b data-i="s5">Pick your Wi-Fi.</b><small data-i="s5s">Join the <code>SAROO Link</code> access point, open <code>http://192.168.4.1/</code>, and under Network type your network (2.4 GHz) and its password. From then on the Link is at <code>http://saroolink.local/</code>.</small><small data-i="s5x">If the page does not open on a phone, turn mobile data off for a moment. If <code>saroolink.local</code> does not open, use the address your router lists for “saroolink”.</small></li>
-    <li><b data-i="s6">Sign in to RetroAchievements.</b><small data-i="s6s">On the Link's page, with your user and password. The password goes only as far as the Link, which keeps the token RetroAchievements gives back.</small><small data-i="s6x">The account is free, at retroachievements.org.</small></li>
+    <li><b data-i="s5">Pick your Wi-Fi.</b><small data-i="s5s">Join the <code>SAROO Link</code> access point, open <code>http://192.168.4.1/</code>, and under System, Wi-Fi, type your network (2.4 GHz) and its password. From then on the Link is at <code>http://saroolink.local/</code>. With the Link's menu on the card (step 8) you can pick the network on the TV instead, with the pad.</small><small data-i="s5x">If the page does not open on a phone, turn mobile data off for a moment. If <code>saroolink.local</code> does not open, use the address your router lists for “saroolink”.</small></li>
+    <li><b data-i="s6">Sign in to RetroAchievements.</b><small data-i="s6s">On the Link's page, with your user and password, or on the TV in the Link's menu. The password goes only as far as the Link, which keeps the token RetroAchievements gives back. Discord and Google Drive are linked the same way, when you want them: a code on the page or the TV.</small><small data-i="s6x">The account is free, at retroachievements.org.</small></li>
     <li><b data-i="s7">Play.</b><small data-i="s7s">Turn the Saturn on and open a game from the SAROO's menu. The Link's page shows it within seconds, with its achievements if RetroAchievements knows that copy of the game.</small></li>
+    <li id="menu"><b data-i="s8">Optional: the Link's menu on the TV.</b><small data-i="s8s">Take <code>saroo-link-menu-&lt;version&gt;.bin</code> from the newest release. On the card, keep <code>/SAROO/ssfirm.bin</code> as <code>/SAROO/ssfirm_v09.bin</code> and copy the new file in its place. It starts the next time the Saturn is switched on, and from then on the Link keeps it current. To undo it, copy the original back.</small><small data-i="s8x">The menu is the SAROO's own, GPL-3.0, with the Link's screens added; its source is in the repository.</small></li>
   </ol>
-  <p class="flag mid end" data-i="build_more">The details, and how to build every piece from source, are in the <a href="https://github.com/99retro/saroo-link#readme">repository's README</a>.</p>
+  <p class="flag mid end" data-i="build_more">The details, and how to build every piece from source, are in the <a href="https://github.com/hudsonbrendon/saroo-link#readme">repository's README</a>.</p>
 </section>
 
 <section class="panel" id="case">
@@ -269,7 +300,7 @@ python3 tools/saroo.py patch mcuapp.orig.bin mcuapp.bin   # the original + the h
 <section class="panel" id="status">
   <h2><i style="background-image:var(--px-system)"></i><span data-i="status_h">Status and limits</span></h2>
   <!-- STATUS: dated sentence (key "status_flag" in lang/pt.json) -->
-  <p class="flag" data-i="status_flag">SAROO Link is days old. Read this before you build one. This page says what was true on 14 December 2026.</p>
+  <p class="flag" data-i="status_flag">SAROO Link is in beta. Read this before you build one. This page says what was true on 22 December 2026.</p>
   <h3 data-i="marks_h">The four marks</h3>
   <ul class="list two">
     <li class="row"><b><i class="lamp ok"></i><span data-i="st_ok_b">Checked on a console</span></b><small data-i="st_ok_s">Seen working with the cartridge in a powered Saturn. The line under the feature says with what.</small></li>
@@ -281,7 +312,7 @@ python3 tools/saroo.py patch mcuapp.orig.bin mcuapp.bin   # the original + the h
   <ul class="list">
     <!-- STATUS: dated sentence (key "l1s" in lang/pt.json) -->
     <li class="row"><b data-i="l1">Tested on</b><span class="v" data-i="l1v">[one of each]</span>
-      <small data-i="l1s">One SAROO (board V1.37B, firmware 0.9, its FPGA as it came), one Saturn and one ESP32-S3 board. Two games have been played with the agent in place: Daytona USA and The King of Fighters '97.</small></li>
+      <small data-i="l1s">One SAROO (board V1.37B, firmware 0.9, its FPGA as it came), one Saturn and one ESP32-S3 board. Games played with the agent in place: Daytona USA, The King of Fighters '97 and the homebrew Coup.</small></li>
     <li class="row"><b data-i="l2">SAROO firmware 0.9 only</b><span class="v" data-i="l2v">[one file, one version]</span>
       <small data-i="l2s">The hook and the module use addresses inside that one file. Another SAROO firmware needs a new version of the module.</small></li>
     <li class="row"><b>RetroAchievements</b><span class="v" data-i="l3v">[softcore]</span>
@@ -305,24 +336,25 @@ python3 tools/saroo.py patch mcuapp.orig.bin mcuapp.bin   # the original + the h
 <footer class="panel">
   <h2><i style="background-image:var(--px-logo)"></i><span data-i="foot_h">Links and credits</span></h2>
   <ul class="list">
-    <li><a class="row" href="https://github.com/99retro/saroo-link"><b data-i="f1">Repository</b><span class="v">[99retro/saroo-link]</span></a></li>
+    <li><a class="row" href="https://github.com/hudsonbrendon/saroo-link"><b data-i="f1">Repository</b><span class="v">[hudsonbrendon/saroo-link]</span></a></li>
+    <li><a class="row" href="https://github.com/hudsonbrendon/saroo-link/issues"><b data-i="f9">Report a problem</b><span class="v" data-i="f9v">[GitHub issues]</span></a></li>
     <li><a class="row" href="privacy.html"><b data-i="f2">Privacy</b><span class="v" data-i="f2v">[what leaves your Link, and where it goes]</span></a></li>
     <li><a class="row" href="https://github.com/tpunix/SAROO"><b>SAROO</b><span class="v">[tpunix/SAROO]</span></a></li>
     <li><a class="row" href="https://retroachievements.org"><b>RetroAchievements</b><span class="v">[retroachievements.org]</span></a></li>
     <li><a class="row" href="https://github.com/RetroAchievements/rcheevos"><b>rcheevos</b><span class="v">[RetroAchievements/rcheevos]</span></a></li>
     <li><a class="row" href="https://github.com/hathach/tinyusb"><b>TinyUSB</b><span class="v">[hathach/tinyusb]</span></a></li>
-    <li><a class="row" href="https://99retro.github.io/sc64-link/"><b>SC64 Link</b><span class="v" data-i="f7v">[the Nintendo 64 sibling]</span></a></li>
-    <li><a class="row" href="https://99retro.github.io/ps1-link/"><b>PS1 Link</b><span class="v" data-i="f8v">[the PlayStation sibling]</span></a></li>
+    <li><a class="row" href="https://hudsonbrendon.github.io/sc64-link/"><b>SC64 Link</b><span class="v" data-i="f7v">[the Nintendo 64 sibling]</span></a></li>
+    <li><a class="row" href="https://hudsonbrendon.github.io/ps1-link/"><b>PS1 Link</b><span class="v" data-i="f8v">[the PlayStation sibling]</span></a></li>
   </ul>
   <div class="pad rule">
     <p data-i="foot_p1">The SAROO is the work of tpunix; the Link adds to its firmware from the outside and hands out none of it. The module on the cartridge uses TinyUSB, and the board runs rcheevos.</p>
-    <p data-i="foot_p2">SAROO Link is not affiliated with Sega, RetroAchievements, Google or the SAROO project. Sega Saturn is a trademark of Sega.</p>
+    <p data-i="foot_p2">SAROO Link is not affiliated with Sega, RetroAchievements, Google, Discord or the SAROO project. Sega Saturn is a trademark of Sega.</p>
   </div>
 </footer>
 
 <nav class="bar" aria-label="Actions">
   <a class="btn" href="#build" data-i="bar_build"><i aria-hidden="true">A</i>Build one</a>
-  <a class="btn" href="https://github.com/99retro/saroo-link" data-i="bar_git"><i class="b" aria-hidden="true">B</i>GitHub</a>
+  <a class="btn" href="https://github.com/hudsonbrendon/saroo-link" data-i="bar_git"><i class="b" aria-hidden="true">B</i>GitHub</a>
   <a class="btn" href="#top" data-i="bar_top"><i class="c" aria-hidden="true">C</i>Top</a>
 </nav>
 
@@ -335,6 +367,5 @@ fetch("firmware/manifest.json").then(r=>r.json()).then(m=>{
   show();window.addEventListener("texts",show);
 }).catch(()=>{})
 </script>
-<script type="module" src="https://unpkg.com/esp-web-tools@10.1.1/dist/web/install-button.js?module"></script>
 </body>
 </html>

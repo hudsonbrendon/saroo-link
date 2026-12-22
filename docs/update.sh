@@ -60,10 +60,9 @@ shots() {
 import { writeFileSync } from "node:fs";
 const [base, debug, work] = process.argv.slice(2);
 const sleep = ms => new Promise(done => setTimeout(done, ms));
-// What to take. A phone's screen (400 by 800, saved 600 by 1200 as the siblings' are) scrolled to a panel of the
-// Link's page, found by the icon of its title (never past the page's end); and the top of the page as a computer shows it.
-const PHONE = [["web-home", null], ["web-ra", 'section:has(h2 i[style*="px-trophy"])'],
-               ["web-netlink", 'section:not(.wide):has(h2 i[style*="px-net"])'], ["web-saroo", 'section:has(h2 i[style*="px-cart"])']];
+// What to take. A phone's screen (400 by 800, saved 600 by 1200 as the siblings' are) on a tab of the Link's page
+// (its #name, as the page's own menu sets it); and the Home tab as a computer shows it.
+const PHONE = [["web-home", "home"], ["web-ra", "ra"], ["web-saves", "saves"], ["web-online", "online"]];
 let target;
 for (let i = 0; i < 50 && !target; i++)
   try { target = await (await fetch(`http://127.0.0.1:${debug}/json/new?about:blank`, {method: "PUT"})).json(); } catch { await sleep(200); }
@@ -80,18 +79,17 @@ async function open(lang, width, height, scale) {
   await send("Runtime.evaluate", {expression: `localStorage.lang=${JSON.stringify(lang)};location.reload()`});
   await sleep(2500);                                           // the page asks its API, then the fonts settle
 }
-async function shot(name, selector, width, height) {
-  const find = `(()=>{const e=document.querySelector(${JSON.stringify(selector)});return e?Math.max(0,Math.min(Math.round(e.getBoundingClientRect().top+scrollY-12),document.documentElement.scrollHeight-${height})):-1})()`;
-  const y = selector ? (await send("Runtime.evaluate", {expression: find, returnByValue: true})).result.value : 0;
-  if (y < 0) return console.error("NOT TAKEN, no such panel in the Link's page:", name, selector);
-  const picture = await send("Page.captureScreenshot", {format: "png", captureBeyondViewport: true, clip: {x: 0, y, width, height, scale: 1}});
+async function shot(name, tab, width, height) {
+  await send("Runtime.evaluate", {expression: `location.hash=${JSON.stringify(tab)};scrollTo(0,0)`});
+  await sleep(800);
+  const picture = await send("Page.captureScreenshot", {format: "png", clip: {x: 0, y: 0, width, height, scale: 1}});
   writeFileSync(`${work}/${name}.png`, Buffer.from(picture.data, "base64"));
 }
 for (const [lang, folder] of [["en", ""], ["pt", "pt-"]]) {
   await open(lang, 400, 800, 1.5);
   for (const [name, selector] of PHONE) await shot(folder + name + "-600", selector, 400, 800);
-  await open(lang, 1000, 1180, 1);
-  await shot(folder + "web-desktop", null, 1000, 1180);
+  await open(lang, 1000, 780, 1);
+  await shot(folder + "web-desktop", "games", 1000, 780);
 }
 socket.close();
 JS

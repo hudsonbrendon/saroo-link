@@ -149,7 +149,7 @@ static void server_call(const rc_api_request_t *request, rc_client_server_callba
 
 bool ra_http_get(const String &url, String &out) {
     char agent[96];  // Wikipedia wants a way to reach whoever asks, or it soon answers 429
-    snprintf(agent, sizeof agent, "SarooLink/%s (https://github.com/99retro/saroo-link; ESP32-S3)", LINK_VERSION);
+    snprintf(agent, sizeof agent, "SarooLink/%s (https://github.com/hudsonbrendon/saroo-link; ESP32-S3)", LINK_VERSION);
     Body body = {};
     esp_http_client_config_t config = {};
     config.url = url.c_str();

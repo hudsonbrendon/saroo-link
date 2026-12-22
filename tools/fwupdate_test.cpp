@@ -22,8 +22,8 @@ struct String : std::string {  // the little of Arduino's String fwupdate_text.h
 
 int main() {
     // as github.com answered on 15/12/2026 (Location of .../releases/latest)
-    CHECK(update_tag("https://github.com/99retro/saroo-link/releases/tag/v0.1.0") == "v0.1.0");
-    CHECK(update_tag("https://github.com/99retro/saroo-link/releases") == "");  // no release yet
+    CHECK(update_tag("https://github.com/hudsonbrendon/saroo-link/releases/tag/v0.1.0") == "v0.1.0");
+    CHECK(update_tag("https://github.com/hudsonbrendon/saroo-link/releases") == "");  // no release yet
     CHECK(update_tag("https://example.com/releases/tag/v1/../../x") == "");
     CHECK(update_tag("") == "");
     CHECK(update_version("v0.2.0") == "0.2.0" && update_version("0.2.0") == "0.2.0" && update_version("") == "");

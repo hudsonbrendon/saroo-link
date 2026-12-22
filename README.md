@@ -1,11 +1,14 @@
 # SAROO Link
 
+**Beta.** Online play for the Saturn's NetLink games is coming soon.
+Project page: **https://hudsonbrendon.github.io/saroo-link/** (English and Portuguese, with the web installer).
+
 Wi-Fi for the [SAROO](https://github.com/tpunix/SAROO), the cartridge that loads Sega Saturn games from an SD card:
 RetroAchievements on a real Saturn with the unlock drawn over the game, saves, the card's files and the console
 driven from a phone. An ESP32-S3 sits on the SAROO's micro-USB, a port its firmware never used. Nothing is soldered,
 the game images are not touched, and the SAROO keeps its firmware and its FPGA: one more file on the SD card and a
 132-byte hook, undone by copying the original file back. The Saturn sibling of
-[SC64 Link](https://github.com/99retro/sc64-link) and [PS1 Link](https://github.com/99retro/ps1-link).
+[SC64 Link](https://github.com/hudsonbrendon/sc64-link) and [PS1 Link](https://github.com/hudsonbrendon/ps1-link).
 
 ```
 Saturn <-cartridge slot-> SAROO (firmware 0.9 + module) <-micro-USB-> ESP32-S3 <-Wi-Fi-> LAN (browser, MQTT)
@@ -13,9 +16,30 @@ Saturn <-cartridge slot-> SAROO (firmware 0.9 + module) <-micro-USB-> ESP32-S3 <
 
 ![The Link's page on a phone](docs/img/web-home-600.webp)
 
-Days old and experimental. Tested on one SAROO V1.37B (firmware 0.9, stock FPGA), one Saturn and one ESP32-S3 N16R8.
-The project page lives in [`docs/`](docs/index.html); the reverse engineering and the lab notes, in Portuguese, in
-[RE.md](RE.md).
+In beta: everything below runs on a real Saturn, each line saying how far it was checked. Tested on one SAROO V1.37B
+(firmware 0.9, stock FPGA), one Saturn and one ESP32-S3 N16R8, so expect rough edges and
+[open an issue](https://github.com/hudsonbrendon/saroo-link/issues) when you meet one. The project page lives in
+[`docs/`](docs/index.html); the reverse engineering and the lab notes, in Portuguese, in [RE.md](RE.md).
+
+## What you can do
+
+- **RetroAchievements** on the real console (softcore), with the unlock drawn on the TV over the game, leaderboards,
+  progress and the game's rich presence.
+- **Discord status** as a console's: the game, its icon, the time, RetroAchievements' line. Linked by a code, from the
+  page or the TV; no computer stays on.
+- **Saves**: copies of `SS_SAVE.BIN` on the Link and in your Google Drive, single saves in and out (`.BUP`, and the
+  emulators' backup memory), per game, on the page or the TV.
+- **The Link's menu on the TV** (optional): the SAROO's menu with seven tabs of the Link in a column (Link, Wi-Fi,
+  Trophies, Saves, Drive, Discord, Settings), a sheet per game (time played, achievements, Wikipedia's summary, a
+  video), favourites, cheats, covers, six themes, the SAROO's 14 languages.
+- **A page on your phone** (`http://saroolink.local/`) in 14 languages: what is running, the games on the card (add one
+  over Wi-Fi, set its cover, its cheats), saves, Discord, the menu's look, the card's files, the Link's updates.
+- **Cheats**: Action Replay codes per game, or picked from libretro-database's lists.
+- **The console from the page**: reset, open a game by name, press buttons.
+- **Updates from the releases**, the Link's firmware and its menu, by themselves when you switch them on.
+- **Home Assistant** over MQTT with discovery.
+- **Online play: coming soon.** The software modem already takes homebrew made for it online (Coup reached its
+  lobby); the NetLink games are next.
 
 ## How it works
 
@@ -53,12 +77,14 @@ Each line says how far it was checked.
   Google Drive (narrowest permission, only the files the Link made).
 - **The card's files and settings** from the browser: list, upload, download, delete (the SAROO's own files are
   refused), `saroocfg.txt`, the menu's background and music. Checked on the real card through the board.
-- **The Link's own menu on the Saturn** (`menu/`): the SAROO's menu with a new look and six screens of the Link in
-  it (START, then L and R between them), with the pad. Wi-Fi (pick a network, type its password), RetroAchievements (sign in by QR or on the TV), the
-  saves on the card (back up, delete), Google Drive, settings (language, themes, the order of the games, the menu's
-  music and picture), the Link's state and its firmware update. X on a game of the list: a favourite (a star in the list), the time
-  played and its last start, its expansion RAM, its cover, its cheats (switched on and off, or looked up in
-  libretro-database's lists and picked by region) and what it is (Wikipedia's summary, a page at a time). Its texts
+- **The Link's own menu on the Saturn** (`menu/`): the SAROO's menu with a new look and seven tabs of the Link in a
+  column on the left (START, then L and R between them), with the pad. The Link (its state, a QR to the page, its
+  firmware update), Wi-Fi (pick a network, type its password), RetroAchievements (sign in by QR or on the TV), the
+  saves on the card (back up, delete), Google Drive, Discord (a code and a QR for discord.com/activate) and settings
+  (language, six themes, the order of the games, the menu's music and picture). A on a game: its sheet (time played,
+  achievements, what it is, a video where the cover goes). X on a game: a favourite (a star in the list), its
+  expansion RAM, its cover, its cheats (switched on and off, or looked up in libretro-database's lists and picked by
+  region) and what it is (Wikipedia's summary, a page at a time). Its texts
   in the SAROO's 14 languages (12 of them translated by a machine, nobody native read them). Built from the SAROO's
   source (GPL-3.0-only since 594a15e) fetched at build time and patched, and GPL-3.0-only itself (`menu/LICENSE`):
   each release has it, `saroo-link-menu-<version>.bin`. **In use on the test console since 15/12/2026.** Without it
@@ -84,8 +110,8 @@ Each line says how far it was checked.
   profile as a console's is. "Playing Daytona USA", the game's RetroAchievements icon, the time since it started, the
   game's own line of what is going on ("Lap 3, 1st place"), achievements and points, a new unlock for a minute,
   buttons to the game and the player on RetroAchievements; "In the SAROO's menu" between games; nothing with the
-  Saturn off. Texts in the TV's language. Connect it on the page like the Drive: a code typed at discord.com/activate
-  (OAuth2's device flow, a public client, no secret). The permission is the status only
+  Saturn off. Texts in the TV's language. Connect it on the page or on the TV's Discord tab, like the Drive: a code
+  typed at discord.com/activate, or its QR (OAuth2's device flow, a public client, no secret). The permission is the status only
   (`sdk.social_layer_presence`). The status is a "headless session" of Discord's Social SDK, the call the SDK makes
   for consoles: not in Discord's documentation (Switch homebrew uses it too), so Discord may change it. **Seen on
   Discord on 16/12/2026: "Playing Daytona USA", RetroAchievements' line, 1/41 achievements, the time.**
@@ -102,7 +128,7 @@ Each line says how far it was checked.
   SAROO's own firmware is never touched (the module only accepts 0.9, and its updates rewrite the FPGA and the boot
   loader). **Seen on the board (15/12/2026): a Link on an older version found the release, installed it and restarted
   by itself**; the look from the TV too.
-- **NetLink, not playable**: the modem's 16550 UART as an FPGA block (`fpga/`), the module's `net` command, the AT
+- **Online play for the NetLink games: coming soon.** What exists: the modem's 16550 UART as an FPGA block (`fpga/`), the module's `net` command, the AT
   modem and the line over TCP (`firmware/src/modem.h`, `netlink.h`). Two simulated Saturns call each other through
   that code, and it talks to the Kronos emulator's NetLink both ways. It only runs after a new bitstream is written to
   the SAROO's FPGA, and a bad one only comes back with JTAG: the cartridge owner's decision, not taken here.
@@ -148,8 +174,7 @@ The Saturn powers the SAROO; the charger powers the board.
 **Never leave a cable on the SAROO's micro-USB while it sits in a Saturn that is off.** Saturn on first, then the
 cable; the cable out before switching the Saturn off. RESET with the cable in is fine.
 
-Printable cases (ESP32 box and a cartridge shell that leaves the micro-USB open): [`case/`](case/). Drawn, not
-printed yet.
+Printable cases (ESP32 box and a cartridge shell that leaves the micro-USB open): [`case/`](case/).
 
 ## Build and install
 

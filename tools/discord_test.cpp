@@ -51,7 +51,7 @@ int main() {
     a = discord_activity(n, pt, at, at);
     CHECK(has(a, "\"name\":\"Daytona USA\"") && has(a, "\"details\":\"Sega Saturn\"") && has(a, "\"state\":\"12/41 conquistas · 230 pontos\""));
     CHECK(has(a, "\"timestamps\":{\"start\":1781599940000}"));
-    CHECK(has(a, "\"large_image\":\"https://media.retroachievements.org/Images/107479.png\"") && has(a, "\"small_image\":\"https://99retro.github.io/saroo-link/icon.png\""));
+    CHECK(has(a, "\"large_image\":\"https://media.retroachievements.org/Images/107479.png\"") && has(a, "\"small_image\":\"https://hudsonbrendon.github.io/saroo-link/icon.png\""));
     CHECK(has(a, "{\"label\":\"Conquistas\",\"url\":\"https://retroachievements.org/game/14555\"}"));
     CHECK(has(a, "{\"label\":\"Perfil: hudsonbrendon\",\"url\":\"https://retroachievements.org/user/hudsonbrendon\"}"));
 

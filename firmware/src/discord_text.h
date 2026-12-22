@@ -19,7 +19,7 @@ struct LinkNow {
 };
 
 static const char *const DISCORD_APP = "1582898179614048408";  // "SAROO Link" on Discord's developer portal
-static const char *const DISCORD_ICON = "https://99retro.github.io/saroo-link/icon.png";
+static const char *const DISCORD_ICON = "https://hudsonbrendon.github.io/saroo-link/icon.png";
 static const uint32_t DISCORD_UNLOCK_SHOWN = 60;  // seconds an unlock stays the line under the game
 
 // A JSON string literal, quotes included.

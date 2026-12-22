@@ -20,12 +20,13 @@
 
 <header class="top">
   <a class="mark" href="./" role="img" aria-label="SAROO Link"></a>
-  <div class="who"><b>SAROO Link</b><span data-i="tagline">Wi-Fi for the SAROO, on a real Sega Saturn</span></div>
+  <div class="who"><b>SAROO Link <em class="beta">beta</em></b><span data-i="tagline">Wi-Fi for the SAROO, on a real Sega Saturn</span></div>
   <button class="tool" id="lang" type="button" translate="no" hidden>PT</button>
 </header>
 
 <nav class="tabs" aria-label="Sections">
   <a href="./#play" data-i="tab_play">Play</a>
+  <a href="./#tv" data-i="tab_tv">TV</a>
   <a href="./#web" data-i="tab_web">Web</a>
   <a href="./#saves" data-i="tab_saves">Saves</a>
   <a href="./#online" data-i="tab_online">Online</a>
@@ -38,10 +39,10 @@
 
 <section class="panel text" id="en" lang="en">
   <h2><i style="background-image:var(--px-logo)"></i><span>Privacy</span></h2>
-  <p class="flag">Last changed on 13 December 2026. <a href="#pt">Português</a></p>
+  <p class="flag">Last changed on 22 December 2026. <a href="#pt">Português</a></p>
   <div class="pad"><p>SAROO Link is an open-source device you build and run at home. It has no account of its own, and its makers run no server that keeps your data. This page says what leaves your Link, and where it goes.</p></div>
   <h3>Google Drive</h3>
-  <div class="pad"><p>Only if you choose to connect it, on the Link's web page. (On 13 December 2026 this part of the Link is still being written; this is what it does.)</p>
+  <div class="pad"><p>Only if you choose to connect it, on the Link's web page or on the TV.</p>
 <ul>
 <li><b>What it asks for.</b> One permission, the narrowest Google Drive has (<code>drive.file</code>): to create files and to see and change the files it created. The Link cannot see anything else in your Drive.</li>
 <li><b>What it does with it.</b> It creates a folder of its own in your Drive and keeps in it copies of your Saturn saves, replaced when the saves change. It reads the e-mail address of the account, to show you which account is connected.</li>
@@ -53,20 +54,31 @@
 <p>SAROO Link's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p></div>
   <h3>RetroAchievements</h3>
   <div class="pad"><p>The Link asks retroachievements.org which games are on your card, by a fingerprint of the start of each disc, with or without an account. If you log in, your password goes from the Link to RetroAchievements once and is not kept; your user name and the login token they give back are kept on your Link, and the Link talks to them about the game you play and the achievements you unlock, as any RetroAchievements client does. Their own <a href="https://retroachievements.org/legal">terms and privacy policy</a> apply to that account.</p></div>
+  <h3>Discord</h3>
+  <div class="pad"><p>Only if you choose to connect it, on the Link's web page or on the TV.</p>
+<ul>
+<li><b>What it asks for.</b> One permission, <code>sdk.social_layer_presence</code>: to set your game status. The Link cannot read your messages, your friends or your servers.</li>
+<li><b>What it sends.</b> What the Saturn is doing: the game's name and icon, the time since it started, the game's RetroAchievements line, your achievements and points, and a new unlock for a minute; "In the SAROO's menu" between games. Your profile shows it to whoever can see your activity on Discord, as it shows a console's game.</li>
+<li><b>Where your data is kept.</b> The key that lets the Link set your status is kept on your Link. Nothing is kept by the project.</li>
+<li><b>How it travels.</b> Straight from your Link to Discord. The sign-in is Discord's sign-in for devices: the Link shows a code and you type it at discord.com/activate. No relay of the project is in between.</li>
+<li><b>Stopping.</b> Disconnecting on the Link's page or on the TV makes the Link forget the account and clears the status. You can also remove its access in Discord's settings, under Authorized Apps. Discord's own <a href="https://discord.com/privacy">privacy policy</a> applies to your account.</li>
+</ul></div>
   <h3>Online play</h3>
-  <div class="pad"><p>When a game dials, your Link connects straight to the address you gave it for the other player, or answers a call on the port you chose. No server of the project is in between. What passes is what the game sends to its modem. The other side sees the address you connect from. (Not running on a console yet.)</p></div>
+  <div class="pad"><p>When a game dials, your Link connects straight to the server the game asks for (from the community's public phone book of NetLink servers, read from GitHub), to the address you gave it for the other player, or answers a call on the port you chose. No server of the project is in between. What passes is what the game sends to its modem. The other side sees the address you connect from.</p></div>
+  <h3>What the Link reads</h3>
+  <div class="pad"><p>Without any account, the Link reads public pages: the game's summary on Wikipedia (by the game's name), cheat lists from libretro-database and this project's releases on GitHub (when updates are on), the time from NTP servers. Those sites see the requests, as any web site does; nothing of yours goes with them.</p></div>
   <h3>Everything else</h3>
   <div class="pad"><p>The Link's web page, its settings, your Wi-Fi password and the save copies in its own memory stay on the Link. If you set up MQTT, the Link publishes to the broker you give it and to nobody else. This website has no analytics and no cookies; it remembers the language you picked in your own browser. It is hosted by GitHub, which sees the requests any web host sees, and the firmware installer on the main page loads its code from unpkg.com.</p></div>
   <h3>Questions</h3>
-  <div class="pad"><p>Open an issue at <a href="https://github.com/99retro/saroo-link/issues">github.com/99retro/saroo-link</a>.</p></div>
+  <div class="pad"><p>Open an issue at <a href="https://github.com/hudsonbrendon/saroo-link/issues">github.com/hudsonbrendon/saroo-link</a>.</p></div>
 </section>
 
 <section class="panel text" id="pt" lang="pt-BR">
   <h2><i style="background-image:var(--px-logo)"></i><span>Privacidade</span></h2>
-  <p class="flag">Última alteração em 13 de dezembro de 2026. <a href="#en">English</a></p>
+  <p class="flag">Última alteração em 22 de dezembro de 2026. <a href="#en">English</a></p>
   <div class="pad"><p>O SAROO Link é um aparelho de código aberto que você monta e usa em casa. Ele não tem conta própria, e quem faz o projeto não mantém nenhum servidor que guarde os seus dados. Esta página diz o que sai do seu Link e para onde vai.</p></div>
   <h3>Google Drive</h3>
-  <div class="pad"><p>Só se você escolher conectar, na página web do Link. (Em 13 de dezembro de 2026 essa parte do Link ainda está sendo escrita; isto é o que ela faz.)</p>
+  <div class="pad"><p>Só se você escolher conectar, na página web do Link ou na TV.</p>
 <ul>
 <li><b>O que ele pede.</b> Uma permissão, a mais restrita do Google Drive (<code>drive.file</code>): criar arquivos e ver e alterar os arquivos que ele mesmo criou. O Link não enxerga mais nada do seu Drive.</li>
 <li><b>O que ele faz.</b> Cria uma pasta dele no seu Drive e guarda nela cópias dos seus saves do Saturn, substituídas quando os saves mudam. Lê o e-mail da conta, para mostrar qual conta está conectada.</li>
@@ -78,12 +90,23 @@
 <p>O uso que o SAROO Link faz das informações recebidas das APIs do Google segue a <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de Dados do Usuário dos Serviços de API do Google</a>, incluindo os requisitos de Uso Limitado.</p></div>
   <h3>RetroAchievements</h3>
   <div class="pad"><p>O Link pergunta ao retroachievements.org quais jogos estão no seu cartão, por uma impressão digital do começo de cada disco, com ou sem conta. Se você fizer login, a sua senha vai do Link ao RetroAchievements uma vez e não fica guardada; o nome de usuário e o token que eles devolvem ficam no seu Link, e o Link fala com eles sobre o jogo que você joga e as conquistas que saem, como qualquer cliente do RetroAchievements. Os <a href="https://retroachievements.org/legal">termos e a política</a> deles valem para essa conta.</p></div>
+  <h3>Discord</h3>
+  <div class="pad"><p>Só se você escolher conectar, na página web do Link ou na TV.</p>
+<ul>
+<li><b>O que ele pede.</b> Uma permissão, <code>sdk.social_layer_presence</code>: definir o seu status de jogo. O Link não lê as suas mensagens, os seus amigos nem os seus servidores.</li>
+<li><b>O que ele envia.</b> O que o Saturn está fazendo: o nome e o ícone do jogo, o tempo desde que começou, a linha do RetroAchievements do jogo, as suas conquistas e pontos, e uma conquista nova por um minuto; "No menu do SAROO" entre um jogo e outro. O seu perfil mostra isso a quem pode ver a sua atividade no Discord, como mostra o jogo de um console.</li>
+<li><b>Onde ficam os dados.</b> A chave que deixa o Link definir o seu status fica no seu Link. O projeto não guarda nada.</li>
+<li><b>Por onde passa.</b> Direto do seu Link para o Discord. O login é o login do Discord para aparelhos: o Link mostra um código e você digita em discord.com/activate. Nenhum relay do projeto fica no meio.</li>
+<li><b>Para parar.</b> Desconectar na página do Link ou na TV faz o Link esquecer a conta e limpa o status. Você também pode remover o acesso nas configurações do Discord, em Aplicativos Autorizados. A <a href="https://discord.com/privacy">política de privacidade</a> do próprio Discord vale para a sua conta.</li>
+</ul></div>
   <h3>Jogo online</h3>
-  <div class="pad"><p>Quando um jogo disca, o seu Link se conecta direto ao endereço que você deu para o outro jogador, ou atende uma ligação na porta que você escolheu. Nenhum servidor do projeto fica no meio. O que passa é o que o jogo manda para o modem dele. O outro lado vê o endereço de onde você conecta. (Ainda não roda num console.)</p></div>
+  <div class="pad"><p>Quando um jogo disca, o seu Link se conecta direto ao servidor que o jogo pede (da agenda pública de servidores de NetLink da comunidade, lida do GitHub), ao endereço que você deu para o outro jogador, ou atende uma ligação na porta que você escolheu. Nenhum servidor do projeto fica no meio. O que passa é o que o jogo manda para o modem dele. O outro lado vê o endereço de onde você conecta.</p></div>
+  <h3>O que o Link lê</h3>
+  <div class="pad"><p>Sem conta nenhuma, o Link lê páginas públicas: o resumo do jogo na Wikipédia (pelo nome do jogo), listas de trapaças do libretro-database e as versões deste projeto no GitHub (com as atualizações ligadas), a hora de servidores NTP. Esses sites veem os pedidos, como qualquer site vê; nada seu vai junto.</p></div>
   <h3>Todo o resto</h3>
   <div class="pad"><p>A página web do Link, as configurações, a senha do Wi-Fi e as cópias de save na memória dele ficam no Link. Com MQTT configurado, o Link publica só no broker que você informar. Este site não tem análise de acessos nem cookies; ele lembra o idioma que você escolheu no seu próprio navegador. É hospedado pelo GitHub, que vê os pedidos que qualquer hospedagem vê, e o instalador de firmware da página principal carrega o código dele de unpkg.com.</p></div>
   <h3>Dúvidas</h3>
-  <div class="pad"><p>Abra uma issue em <a href="https://github.com/99retro/saroo-link/issues">github.com/99retro/saroo-link</a>.</p></div>
+  <div class="pad"><p>Abra uma issue em <a href="https://github.com/hudsonbrendon/saroo-link/issues">github.com/hudsonbrendon/saroo-link</a>.</p></div>
 </section>
 
 </main>
