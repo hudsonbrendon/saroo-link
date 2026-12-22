@@ -167,6 +167,16 @@ The page has no password and HTTP is not encrypted: keep it on a network you tru
 | Cable | USB-C to micro-USB with data, board's **USB** socket → SAROO |
 | Power | 5 V charger and a USB-A to USB-C cable on the board's **COM** socket (USB-C↔USB-C did not power the tested board) |
 
+Parts to build your own:
+
+- SAROO V1.37B, the board it was tested on: [AliExpress](https://s.click.aliexpress.com/e/_c4Ec8hIE)
+- SAROO, one used unit with the micro-USB socket in the photo: [Mercado Livre](https://www.mercadolivre.com.br/saroo-sega-saturn/up/MLBU6108798043)
+- ESP32-S3 N16R8 with two USB-C sockets: [Mercado Livre](https://meli.la/198djZR)
+- USB-C to micro-USB cable: [Amazon](https://www.amazon.com.br/dp/B08HNDBQVR)
+
+Check the socket before you buy a SAROO: many come without the micro-USB connector soldered, and the Link has nowhere
+to plug in on those.
+
 **Leave the board's USB-OTG pad open** (it comes open). The 5 V of the SAROO's micro-USB goes straight into the
 cartridge's 5 V rail through D7: a board that sends 5 V down the cable would feed a Saturn that is switched off.
 The Saturn powers the SAROO; the charger powers the board.
