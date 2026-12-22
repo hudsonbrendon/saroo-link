@@ -172,7 +172,7 @@ Parts to build your own:
 - SAROO V1.37B, the board it was tested on: [AliExpress](https://s.click.aliexpress.com/e/_c4Ec8hIE)
 - SAROO, one used unit with the micro-USB socket in the photo: [Mercado Livre](https://www.mercadolivre.com.br/saroo-sega-saturn/up/MLBU6108798043)
 - ESP32-S3 N16R8 with two USB-C sockets: [Mercado Livre](https://meli.la/198djZR)
-- USB-C to micro-USB cable: [Amazon](https://www.amazon.com.br/dp/B08HNDBQVR)
+- USB-C to micro-USB cable: [Mercado Livre](https://meli.la/33EFmJ8)
 
 Check the socket before you buy a SAROO: many come without the micro-USB connector soldered, and the Link has nowhere
 to plug in on those.
